@@ -46,6 +46,42 @@ final class HandoffMailer {
   }
 
   /**
+   * Sends the failure email to the visitor, instead of the acknowledgement.
+   *
+   * @param \Drupal\webform_handoff\HeldMessage $acknowledgement
+   *   The held acknowledgement, which gives the address and the language.
+   * @param string $reference
+   *   The reference of the submission.
+   *
+   * @return bool
+   *   TRUE when the mail backend reported that the email was sent.
+   */
+  public function sendVisitorFailure(HeldMessage $acknowledgement, string $reference): bool {
+    $result = $this->mailManager->mail('webform_handoff', 'visitor_failure', $acknowledgement->to, $acknowledgement->langcode, [
+      'reference' => $reference,
+    ]);
+    return ($result['result'] ?? NULL) === TRUE;
+  }
+
+  /**
+   * Sends the alert about a failed handoff to the site owner.
+   *
+   * @param string $to
+   *   The alert recipients.
+   * @param string $langcode
+   *   The language code.
+   * @param array{reference: string, webform: string, date: string, nature: string} $params
+   *   The alert parameters, without personal data.
+   *
+   * @return bool
+   *   TRUE when the mail backend reported that the email was sent.
+   */
+  public function sendAlert(string $to, string $langcode, array $params): bool {
+    $result = $this->mailManager->mail('webform_handoff', 'alert', $to, $langcode, $params);
+    return ($result['result'] ?? NULL) === TRUE;
+  }
+
+  /**
    * Tells whether a message was dispatched by this module.
    *
    * @param array<mixed> $message

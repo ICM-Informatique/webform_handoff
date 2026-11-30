@@ -38,6 +38,8 @@ final class HandoffFinalizer implements DestructableInterface {
    *   The entity type manager.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
+   * @param \Drupal\webform_handoff\AlertSender $alertSender
+   *   The alert sender.
    */
   public function __construct(
     private readonly HandoffContext $context,
@@ -45,6 +47,7 @@ final class HandoffFinalizer implements DestructableInterface {
     private readonly UploadedFileCleaner $fileCleaner,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerInterface $logger,
+    private readonly AlertSender $alertSender,
   ) {}
 
   /**
@@ -107,18 +110,32 @@ final class HandoffFinalizer implements DestructableInterface {
     }
     $state->statuses[SubmissionState::ROLE_ACKNOWLEDGEMENT] = $acknowledgement_status;
 
+    // The acknowledgement is replaced by a failure email when the recipient
+    // email was not sent. Its address is used now and never stored.
+    $failed = $recipient_status !== SubmissionState::STATUS_SENT;
+    $visitor_failure_email = 'not_applicable';
+    if ($failed && $acknowledgement !== NULL) {
+      $visitor_failure_email = $this->mailer->sendVisitorFailure($acknowledgement, $state->reference)
+        ? SubmissionState::STATUS_SENT
+        : SubmissionState::STATUS_FAILED;
+    }
+
     // The held emails have been dispatched: the files are no longer needed.
     $files = $this->fileCleaner->deleteUploadedFiles($state->submission, $state->reference);
 
     $this->context->finish($state);
 
+    // The record is saved before the alert is attempted, so that a pending
+    // alert is retried by cron even if this request ends abruptly.
+    $record = NULL;
     try {
       $record = $this->entityTypeManager->getStorage('webform_handoff')->create([
         'reference' => $state->reference,
         'webform' => $state->webformId,
         'recipient_status' => $recipient_status,
         'acknowledgement_status' => $acknowledgement_status,
-        'alert_status' => Handoff::ALERT_NOT_APPLICABLE,
+        'visitor_failure_email' => $visitor_failure_email,
+        'alert_status' => $failed ? Handoff::ALERT_PENDING : Handoff::ALERT_NOT_APPLICABLE,
       ]);
       if ($record instanceof Handoff) {
         $record->setFileOutcomes($files);
@@ -126,10 +143,14 @@ final class HandoffFinalizer implements DestructableInterface {
       $record->save();
     }
     catch (\Throwable) {
+      $record = NULL;
       $this->logger->error('The handoff record of the submission @reference could not be saved.', ['@reference' => $state->reference]);
     }
-    if ($recipient_status !== SubmissionState::STATUS_SENT) {
+    if ($failed) {
       $this->logger->error('The recipient email of the submission @reference was not sent.', ['@reference' => $state->reference]);
+      if ($record instanceof Handoff) {
+        $this->alertSender->send($record);
+      }
     }
   }
 

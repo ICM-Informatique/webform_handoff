@@ -1,2 +1,19 @@
 reference_prefix: WH
 retention_days: 365
+visitor_failure_subject: 'Your request [reference] could not be transmitted'
+visitor_failure_body: |
+  Your request could not be transmitted to its recipient, because of a technical problem.
+
+  Your reference: [reference]
+
+  Please contact us directly:
+  [contact]
+
+  The files you sent have been deleted. This message was sent automatically.
+alert_subject: 'A request could not be transmitted: [reference]'
+alert_body: |
+  The email of a request sent with the form [webform] on [date] could not be [nature].
+
+  Reference: [reference]
+
+  The visitor was informed and given the reference. This alert contains no personal data. The uploaded files have been deleted.

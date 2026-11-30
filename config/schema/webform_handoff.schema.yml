@@ -8,6 +8,18 @@ webform_handoff.settings:
     retention_days:
       type: integer
       label: 'Retention period of the handoff records, in days (0 = forever)'
+    visitor_failure_subject:
+      type: label
+      label: 'Subject of the failure email to the visitor'
+    visitor_failure_body:
+      type: text
+      label: 'Body of the failure email to the visitor'
+    alert_subject:
+      type: label
+      label: 'Subject of the alert'
+    alert_body:
+      type: text
+      label: 'Body of the alert'
 
 webform.handler.handoff:
   type: mapping
