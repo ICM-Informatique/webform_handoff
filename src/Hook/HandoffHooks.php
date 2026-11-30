@@ -9,6 +9,8 @@ use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\webform\WebformSubmissionInterface;
 use Drupal\webform_handoff\HandoffContext;
+use Drupal\webform_handoff\HandoffMailer;
+use Drupal\webform_handoff\HeldMessage;
 
 /**
  * Hook implementations for Webform Handoff.
@@ -26,6 +28,27 @@ final class HandoffHooks {
   public function __construct(
     private readonly HandoffContext $context,
   ) {}
+
+  /**
+   * Implements hook_mail_alter().
+   *
+   * Cancels the first send of the emails of the designated email handlers of
+   * a tracked submission and holds them; they are dispatched again at the end
+   * of processing, which gives the real result of the send.
+   *
+   * @param array<mixed> $message
+   *   The message.
+   */
+  #[Hook('mail_alter')]
+  public function mailAlter(array &$message): void {
+    if (HandoffMailer::isDispatched($message)) {
+      return;
+    }
+    $held = HeldMessage::fromMessage($message);
+    if ($held !== NULL && $this->context->hold($held)) {
+      $message['send'] = FALSE;
+    }
+  }
 
   /**
    * Implements hook_token_info().

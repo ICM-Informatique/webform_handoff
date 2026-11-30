@@ -9,6 +9,7 @@ use Drupal\webform\Plugin\WebformHandlerBase;
 use Drupal\webform\WebformInterface;
 use Drupal\webform\WebformSubmissionInterface;
 use Drupal\webform_handoff\HandoffContext;
+use Drupal\webform_handoff\HandoffFinalizer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -20,6 +21,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   category = @Translation("Notification"),
  *   description = @Translation("Gives each submission a unique reference, tracks whether its emails were actually sent and deletes uploaded files once sent, without storing personal data."),
  *   cardinality = \Drupal\webform\Plugin\WebformHandlerInterface::CARDINALITY_SINGLE,
+ *   conditions = FALSE,
  *   results = \Drupal\webform\Plugin\WebformHandlerInterface::RESULTS_IGNORED,
  *   submission = \Drupal\webform\Plugin\WebformHandlerInterface::SUBMISSION_OPTIONAL,
  * )
@@ -37,6 +39,11 @@ final class HandoffWebformHandler extends WebformHandlerBase {
   protected HandoffContext $handoffContext;
 
   /**
+   * The handoff finalizer.
+   */
+  protected HandoffFinalizer $handoffFinalizer;
+
+  /**
    * {@inheritdoc}
    *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
@@ -51,6 +58,7 @@ final class HandoffWebformHandler extends WebformHandlerBase {
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->handoffContext = $container->get('webform_handoff.context');
+    $instance->handoffFinalizer = $container->get('webform_handoff.finalizer');
     return $instance;
   }
 
@@ -173,7 +181,29 @@ final class HandoffWebformHandler extends WebformHandlerBase {
    * {@inheritdoc}
    */
   public function preSave(WebformSubmissionInterface $webform_submission): void {
-    $this->handoffContext->start($webform_submission);
+    $this->handoffContext->start(
+      $webform_submission,
+      $this->stringSetting('recipient_handler'),
+      $this->stringSetting('acknowledgement_handler'),
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Runs the end of processing: Webform calls this method after the
+   * submission has been saved, so after the postSave() method of every
+   * handler, whatever their weights.
+   *
+   * @param array<mixed> $form
+   *   The form.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   * @param \Drupal\webform\WebformSubmissionInterface $webform_submission
+   *   The submission.
+   */
+  public function confirmForm(array &$form, FormStateInterface $form_state, WebformSubmissionInterface $webform_submission): void {
+    $this->handoffFinalizer->finalize($webform_submission);
   }
 
   /**

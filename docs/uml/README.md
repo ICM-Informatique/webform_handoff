@@ -30,15 +30,17 @@ command.
   and Symfony Mailer Lite keep working unchanged. Decorating the
   `plugin.manager.mail` service was rejected: Symfony Mailer Lite checks the
   class of that service to choose the mail theme.
-- **Safety net.** The service that holds the messages runs at the end of the
-  request, even after an error (`needs_destruction`). Any message that was
-  held but not dispatched is sent then, and a warning with the reference is
-  logged. The module can therefore never lose an email that Webform would
-  have sent.
 - **End of processing.** Dispatching the emails, deleting the files, the
-  delivery record and the alert run in `hook_webform_submission_insert()`,
-  which Webform invokes after all handlers, even when results are disabled.
-  The outcome therefore does not depend on handler weights.
+  delivery record and the alert must run after the `postSave()` method of
+  every handler, whatever their weights. They run in the `confirmForm()`
+  method of the handler, which Webform calls after the submission has been
+  saved. `hook_webform_submission_insert()` cannot be used: Webform invokes it
+  before the `postSave()` methods of its handlers.
+- **Safety net.** The finalizer also runs at the end of the request
+  (`needs_destruction`) for any submission not finalized yet: submissions
+  saved programmatically, or interrupted by an error. A held email is
+  therefore always dispatched: the module can never lose an email that
+  Webform would have sent.
 - **Acknowledgement replaced on failure.** The handler settings name the
   email handler that sends to the recipient and the one that sends the
   acknowledgement. The recipient email is dispatched first. If it fails, the
