@@ -21,19 +21,30 @@ command.
   submission has no ID, so the reference depends neither on the submission
   ID nor on the serial number. It is exposed as a token, available in the
   emails and in the confirmation.
-- **Real email result.** Webform does not report whether an email was
-  actually sent. The module decorates the core `plugin.manager.mail` service
-  and records the result of the Webform messages that `hook_mail_alter()`
-  marked for a tracked submission. It never records addresses.
-- **End of processing.** File deletion, the delivery record and the alert
-  run in `hook_webform_submission_insert()`, which Webform invokes after all
-  handlers, even when results are disabled. The outcome therefore does not
-  depend on handler weights.
+- **Real email result: intercept, then dispatch.** Webform does not report
+  whether an email was actually sent. For the email handlers named in the
+  handler settings, `hook_mail_alter()` cancels the first send and keeps the
+  message prepared by Webform in memory. The module then sends it again
+  through the core mail service, with the same arguments, and gets the real
+  result. No core service is replaced, so mail backends such as Mail System
+  and Symfony Mailer Lite keep working unchanged. Decorating the
+  `plugin.manager.mail` service was rejected: Symfony Mailer Lite checks the
+  class of that service to choose the mail theme.
+- **Safety net.** The service that holds the messages runs at the end of the
+  request, even after an error (`needs_destruction`). Any message that was
+  held but not dispatched is sent then, and a warning with the reference is
+  logged. The module can therefore never lose an email that Webform would
+  have sent.
+- **End of processing.** Dispatching the emails, deleting the files, the
+  delivery record and the alert run in `hook_webform_submission_insert()`,
+  which Webform invokes after all handlers, even when results are disabled.
+  The outcome therefore does not depend on handler weights.
 - **Acknowledgement replaced on failure.** The handler settings name the
   email handler that sends to the recipient and the one that sends the
-  acknowledgement. When the recipient email fails, the acknowledgement is
-  cancelled and the visitor receives a failure email instead. The address is
-  kept in memory only, for the duration of the request.
+  acknowledgement. The recipient email is dispatched first. If it fails, the
+  acknowledgement is not sent and the visitor receives a failure email
+  instead. Messages and addresses are kept in memory only, for the duration
+  of the request.
 - **No public page.** The failure screen is rendered in the inline
   confirmation, so the module requires inline confirmations. A dedicated
   failure page may be added later as an option.
@@ -48,7 +59,14 @@ command.
 | Recipient and acknowledgement handlers, failure display | Handler configuration, in the webform | Per form |
 | Contact details shown on failure, alert recipients | State | Site-specific, not overwritten by deployments |
 
-## Known limitation
+## Known limitations
+
+Other modules that implement `hook_mail_alter()` see the emails of the
+designated handlers twice: once for the cancelled first send, once for the
+dispatch. A module that logs emails in its alter hook would log them twice.
+
+Webform logs that it sent an email even when the email failed. The delivery
+record is the reliable source.
 
 When an email cannot be sent, Drupal core (channel `mail`) and some mail
 backends (for example Symfony Mailer Lite) write the addresses, and possibly
