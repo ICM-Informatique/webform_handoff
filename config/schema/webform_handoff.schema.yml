@@ -1,0 +1,21 @@
+webform_handoff.settings:
+  type: config_object
+  label: 'Webform Handoff settings'
+  mapping:
+    reference_prefix:
+      type: string
+      label: 'Reference prefix'
+
+webform.handler.handoff:
+  type: mapping
+  label: 'Handoff handler settings'
+  mapping:
+    recipient_handler:
+      type: string
+      label: 'Email handler that sends to the recipient'
+    acknowledgement_handler:
+      type: string
+      label: 'Email handler that sends the acknowledgement'
+    failure_display:
+      type: string
+      label: 'Failure display'

@@ -1,0 +1,11 @@
+services:
+  _defaults:
+    autowire: true
+
+  webform_handoff.reference_generator:
+    class: Drupal\webform_handoff\ReferenceGenerator
+  Drupal\webform_handoff\ReferenceGenerator: '@webform_handoff.reference_generator'
+
+  webform_handoff.context:
+    class: Drupal\webform_handoff\HandoffContext
+  Drupal\webform_handoff\HandoffContext: '@webform_handoff.context'
