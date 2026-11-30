@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\webform_handoff\Kernel;
 
 use Drupal\Core\Form\FormState;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\webform_handoff\AlertSender;
 use Drupal\webform_handoff\Form\SettingsForm;
@@ -89,7 +90,7 @@ final class SettingsFormTest extends KernelTestBase {
    * @param array<string, string> $values
    *   The values to change.
    */
-  private function submit(array $values): FormState {
+  private function submit(array $values): FormStateInterface {
     $config = $this->config('webform_handoff.settings');
     $defaults = [];
     $keys = [
