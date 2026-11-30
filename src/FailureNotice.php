@@ -84,7 +84,7 @@ final class FailureNotice {
     try {
       $records = $this->entityTypeManager->getStorage('webform_handoff')->loadByProperties(['reference' => $reference]);
       $record = reset($records);
-      if ($record instanceof Handoff && !$record->get('visitor_notice_shown')->value) {
+      if ($record instanceof Handoff && !in_array($record->get('visitor_notice_shown')->value, [TRUE, 1, '1'], TRUE)) {
         $record->set('visitor_notice_shown', TRUE);
         $record->save();
       }
