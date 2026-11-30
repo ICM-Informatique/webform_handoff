@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\webform_handoff\Form;
 
 use Drupal\Component\Utility\EmailValidatorInterface;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\State\StateInterface;
@@ -28,23 +30,36 @@ final class SettingsForm extends ConfigFormBase {
   private const CONFIG = 'webform_handoff.settings';
 
   /**
-   * The state.
+   * Constructs a SettingsForm.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The configuration factory.
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
+   *   The typed configuration manager.
+   * @param \Drupal\Core\State\StateInterface $state
+   *   The state.
+   * @param \Drupal\Component\Utility\EmailValidatorInterface $emailValidator
+   *   The email validator.
    */
-  protected StateInterface $state;
-
-  /**
-   * The email validator.
-   */
-  protected EmailValidatorInterface $emailValidator;
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typed_config_manager,
+    protected StateInterface $state,
+    protected EmailValidatorInterface $emailValidator,
+  ) {
+    parent::__construct($config_factory, $typed_config_manager);
+  }
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container): static {
-    $form = parent::create($container);
-    $form->state = $container->get('state');
-    $form->emailValidator = $container->get('email.validator');
-    return $form;
+    return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('state'),
+      $container->get('email.validator'),
+    );
   }
 
   /**

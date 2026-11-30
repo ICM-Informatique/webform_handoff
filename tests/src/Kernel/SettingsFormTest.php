@@ -92,7 +92,16 @@ final class SettingsFormTest extends KernelTestBase {
   private function submit(array $values): FormState {
     $config = $this->config('webform_handoff.settings');
     $defaults = [];
-    foreach (['reference_prefix', 'failure_screen_title', 'failure_screen_message', 'visitor_failure_subject', 'visitor_failure_body', 'alert_subject', 'alert_body'] as $key) {
+    $keys = [
+      'reference_prefix',
+      'failure_screen_title',
+      'failure_screen_message',
+      'visitor_failure_subject',
+      'visitor_failure_body',
+      'alert_subject',
+      'alert_body',
+    ];
+    foreach ($keys as $key) {
       $value = $config->get($key);
       $defaults[$key] = is_string($value) ? $value : '';
     }
