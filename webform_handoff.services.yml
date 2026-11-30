@@ -53,3 +53,13 @@ services:
       - '@datetime.time'
       - '@logger.channel.webform_handoff'
   Drupal\webform_handoff\AlertSender: '@webform_handoff.alert_sender'
+
+  webform_handoff.failure_notice:
+    class: Drupal\webform_handoff\FailureNotice
+    arguments:
+      - '@webform_handoff.context'
+      - '@config.factory'
+      - '@state'
+      - '@entity_type.manager'
+      - '@logger.channel.webform_handoff'
+  Drupal\webform_handoff\FailureNotice: '@webform_handoff.failure_notice'

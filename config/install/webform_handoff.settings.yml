@@ -1,5 +1,10 @@
 reference_prefix: WH
 retention_days: 365
+failure_screen_title: 'Your request could not be transmitted'
+failure_screen_message: |
+  Because of a technical problem, your request could not be transmitted to its recipient. The files you sent have been deleted.
+
+  Please contact us directly and give the reference above.
 visitor_failure_subject: 'Your request [reference] could not be transmitted'
 visitor_failure_body: |
   Your request could not be transmitted to its recipient, because of a technical problem.

@@ -41,6 +41,8 @@ final class HandoffMailer {
   public function dispatch(HeldMessage $message): bool {
     $params = $message->params;
     $params[self::DISPATCH_MARKER] = TRUE;
+    // The visitor is informed by the failure screen of the module.
+    $params['_error_message'] = FALSE;
     $result = $this->mailManager->mail($message->module, $message->key, $message->to, $message->langcode, $params, $message->reply);
     return ($result['result'] ?? NULL) === TRUE;
   }
@@ -59,6 +61,7 @@ final class HandoffMailer {
   public function sendVisitorFailure(HeldMessage $acknowledgement, string $reference): bool {
     $result = $this->mailManager->mail('webform_handoff', 'visitor_failure', $acknowledgement->to, $acknowledgement->langcode, [
       'reference' => $reference,
+      '_error_message' => FALSE,
     ]);
     return ($result['result'] ?? NULL) === TRUE;
   }
@@ -77,7 +80,7 @@ final class HandoffMailer {
    *   TRUE when the mail backend reported that the email was sent.
    */
   public function sendAlert(string $to, string $langcode, array $params): bool {
-    $result = $this->mailManager->mail('webform_handoff', 'alert', $to, $langcode, $params);
+    $result = $this->mailManager->mail('webform_handoff', 'alert', $to, $langcode, $params + ['_error_message' => FALSE]);
     return ($result['result'] ?? NULL) === TRUE;
   }
 

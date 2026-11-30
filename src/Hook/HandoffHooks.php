@@ -51,6 +51,26 @@ final class HandoffHooks {
   public const STATE_CONTACT = 'webform_handoff.contact_details';
 
   /**
+   * Implements hook_theme().
+   *
+   * @return array<string, array<string, mixed>>
+   *   The theme hooks.
+   */
+  #[Hook('theme')]
+  public function theme(): array {
+    return [
+      'webform_handoff_failure' => [
+        'variables' => [
+          'title' => NULL,
+          'reference' => NULL,
+          'message' => NULL,
+          'contact' => NULL,
+        ],
+      ],
+    ];
+  }
+
+  /**
    * Implements hook_cron().
    *
    * Retries the pending alerts and deletes the handoff records older than
