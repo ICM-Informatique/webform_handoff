@@ -1,0 +1,9 @@
+failure:
+  js:
+    js/failure.js: {}
+  css:
+    component:
+      css/failure.css: {}
+  dependencies:
+    - core/drupal
+    - core/once

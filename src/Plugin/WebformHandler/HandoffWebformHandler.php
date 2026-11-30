@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\webform\Plugin\WebformHandlerBase;
 use Drupal\webform\WebformInterface;
 use Drupal\webform\WebformSubmissionInterface;
+use Drupal\webform_handoff\FailureNotice;
 use Drupal\webform_handoff\HandoffContext;
 use Drupal\webform_handoff\HandoffFinalizer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -44,6 +45,11 @@ final class HandoffWebformHandler extends WebformHandlerBase {
   protected HandoffFinalizer $handoffFinalizer;
 
   /**
+   * The failure notice.
+   */
+  protected FailureNotice $failureNotice;
+
+  /**
    * {@inheritdoc}
    *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
@@ -59,6 +65,7 @@ final class HandoffWebformHandler extends WebformHandlerBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->handoffContext = $container->get('webform_handoff.context');
     $instance->handoffFinalizer = $container->get('webform_handoff.finalizer');
+    $instance->failureNotice = $container->get('webform_handoff.failure_notice');
     return $instance;
   }
 
@@ -204,6 +211,26 @@ final class HandoffWebformHandler extends WebformHandlerBase {
    */
   public function confirmForm(array &$form, FormStateInterface $form_state, WebformSubmissionInterface $webform_submission): void {
     $this->handoffFinalizer->finalize($webform_submission);
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Replaces the confirmation message by the failure screen when the
+   * recipient email of the submission was not sent.
+   *
+   * @param array<mixed> $variables
+   *   The variables of the webform confirmation template.
+   */
+  public function preprocessConfirmation(array &$variables): void {
+    $submission = $variables['webform_submission'] ?? NULL;
+    if (!$submission instanceof WebformSubmissionInterface) {
+      return;
+    }
+    $failure = $this->failureNotice->build($submission);
+    if ($failure !== NULL) {
+      $variables['message'] = $failure;
+    }
   }
 
   /**

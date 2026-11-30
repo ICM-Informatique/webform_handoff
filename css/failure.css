@@ -1,0 +1,15 @@
+/**
+ * @file
+ * Styles of the Webform Handoff failure screen.
+ */
+
+.webform-handoff-failure__reference strong {
+  font-size: 1.25em;
+  letter-spacing: 0.05em;
+}
+
+@media print {
+  .webform-handoff-failure__print {
+    display: none;
+  }
+}
