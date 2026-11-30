@@ -1,6 +1,7 @@
 ' Shared style for the Webform Handoff diagrams.
 ' Stereotype circles: one letter and one colour per kind of code element.
 hide empty members
+set separator none
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
