@@ -1,0 +1,7 @@
+webform_handoff.settings:
+  path: '/admin/config/services/webform-handoff'
+  defaults:
+    _form: '\Drupal\webform_handoff\Form\SettingsForm'
+    _title: 'Webform Handoff'
+  requirements:
+    _permission: 'administer webform handoff'
