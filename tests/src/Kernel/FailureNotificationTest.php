@@ -75,7 +75,7 @@ final class FailureNotificationTest extends KernelTestBase {
     self::assertSame(SubmissionState::STATUS_CANCELLED, $record->get('acknowledgement_status')->value);
     self::assertSame(SubmissionState::STATUS_SENT, $record->get('visitor_failure_email')->value);
     self::assertSame(Handoff::ALERT_SENT, $record->get('alert_status')->value);
-    self::assertSame('1', (string) $record->get('alert_attempts')->value);
+    self::assertSame(1, $this->attempts($record));
     self::assertNotNull($record->get('alert_sent')->value);
   }
 
@@ -89,7 +89,7 @@ final class FailureNotificationTest extends KernelTestBase {
     // No alert recipient is configured: the alert stays pending.
     $record = $this->loadRecord($reference);
     self::assertSame(Handoff::ALERT_PENDING, $record->get('alert_status')->value);
-    self::assertSame('1', (string) $record->get('alert_attempts')->value);
+    self::assertSame(1, $this->attempts($record));
     self::assertNull($record->get('alert_sent')->value);
 
     // The alert email fails: it stays pending.
@@ -97,14 +97,14 @@ final class FailureNotificationTest extends KernelTestBase {
     \Drupal::service('cron')->run();
     $record = $this->loadRecord($reference);
     self::assertSame(Handoff::ALERT_PENDING, $record->get('alert_status')->value);
-    self::assertSame('2', (string) $record->get('alert_attempts')->value);
+    self::assertSame(2, $this->attempts($record));
 
     // The alert email is sent.
     \Drupal::state()->set(AlertSender::STATE_RECIPIENTS, 'owner@example.com');
     \Drupal::service('cron')->run();
     $record = $this->loadRecord($reference);
     self::assertSame(Handoff::ALERT_SENT, $record->get('alert_status')->value);
-    self::assertSame('3', (string) $record->get('alert_attempts')->value);
+    self::assertSame(3, $this->attempts($record));
     self::assertNotNull($record->get('alert_sent')->value);
     self::assertCount(1, $this->getMails('webform_handoff_alert'));
 
@@ -141,7 +141,7 @@ final class FailureNotificationTest extends KernelTestBase {
     $record = $this->loadRecord($reference);
     self::assertSame('not_applicable', $record->get('visitor_failure_email')->value);
     self::assertSame(Handoff::ALERT_NOT_APPLICABLE, $record->get('alert_status')->value);
-    self::assertSame('0', (string) $record->get('alert_attempts')->value);
+    self::assertSame(0, $this->attempts($record));
   }
 
   /**
@@ -241,6 +241,14 @@ final class FailureNotificationTest extends KernelTestBase {
   private function text(array $mail, string $part): string {
     $value = $mail[$part] ?? '';
     return is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
+  }
+
+  /**
+   * Returns the number of alert attempts of a record.
+   */
+  private function attempts(Handoff $record): int {
+    $value = $record->get('alert_attempts')->value;
+    return is_numeric($value) ? (int) $value : -1;
   }
 
   /**

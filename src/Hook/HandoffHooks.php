@@ -97,7 +97,9 @@ final class HandoffHooks {
     $subject = $config->get($prefix . '_subject');
     $body = $config->get($prefix . '_body');
     $message['subject'] = strtr(is_string($subject) ? $subject : '', $replacements);
-    $message['body'][] = strtr(is_string($body) ? $body : '', $replacements);
+    $parts = is_array($message['body'] ?? NULL) ? $message['body'] : [];
+    $parts[] = strtr(is_string($body) ? $body : '', $replacements);
+    $message['body'] = $parts;
   }
 
   /**
