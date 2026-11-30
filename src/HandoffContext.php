@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\webform_handoff;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\webform\WebformSubmissionInterface;
 
 /**
@@ -35,11 +36,19 @@ final class HandoffContext {
    *   The reference generator.
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The configuration factory.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    */
   public function __construct(
     private readonly ReferenceGenerator $referenceGenerator,
     private readonly ConfigFactoryInterface $configFactory,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {}
+
+  /**
+   * The maximum number of attempts to generate an unused reference.
+   */
+  private const MAX_ATTEMPTS = 10;
 
   /**
    * Starts tracking a submission and returns its reference.
@@ -61,7 +70,8 @@ final class HandoffContext {
     $uuid = $this->key($submission);
     if (!isset($this->states[$uuid])) {
       $this->states[$uuid] = new SubmissionState(
-        $this->referenceGenerator->generate($this->prefix()),
+        $submission,
+        $this->generateUnusedReference(),
         (string) $submission->getWebform()->id(),
         $recipientHandler,
         $acknowledgementHandler,
@@ -165,6 +175,29 @@ final class HandoffContext {
       throw new \LogicException('A submission without UUID cannot be tracked.');
     }
     return $uuid;
+  }
+
+  /**
+   * Generates a reference that is not used by a record or in this request.
+   */
+  private function generateUnusedReference(): string {
+    $storage = $this->entityTypeManager->getStorage('webform_handoff');
+    $used = array_map(static fn (SubmissionState $state): string => $state->reference, $this->states);
+    for ($attempt = 0; $attempt < self::MAX_ATTEMPTS; $attempt++) {
+      $reference = $this->referenceGenerator->generate($this->prefix());
+      if (in_array($reference, $used, TRUE)) {
+        continue;
+      }
+      $count = $storage->getQuery()
+        ->accessCheck(FALSE)
+        ->condition('reference', $reference)
+        ->count()
+        ->execute();
+      if ($count === 0) {
+        return $reference;
+      }
+    }
+    throw new \RuntimeException('No unused handoff reference could be generated.');
   }
 
   /**

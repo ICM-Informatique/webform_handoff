@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Drupal\webform_handoff;
 
 use Drupal\Core\DestructableInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\webform\WebformSubmissionInterface;
+use Drupal\webform_handoff\Entity\Handoff;
+use Psr\Log\LoggerInterface;
 
 /**
  * Runs the end of processing of a tracked submission.
@@ -29,10 +32,19 @@ final class HandoffFinalizer implements DestructableInterface {
    *   The handoff context.
    * @param \Drupal\webform_handoff\HandoffMailer $mailer
    *   The mailer.
+   * @param \Drupal\webform_handoff\UploadedFileCleaner $fileCleaner
+   *   The uploaded file cleaner.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Psr\Log\LoggerInterface $logger
+   *   The logger.
    */
   public function __construct(
     private readonly HandoffContext $context,
     private readonly HandoffMailer $mailer,
+    private readonly UploadedFileCleaner $fileCleaner,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly LoggerInterface $logger,
   ) {}
 
   /**
@@ -95,7 +107,30 @@ final class HandoffFinalizer implements DestructableInterface {
     }
     $state->statuses[SubmissionState::ROLE_ACKNOWLEDGEMENT] = $acknowledgement_status;
 
+    // The held emails have been dispatched: the files are no longer needed.
+    $files = $this->fileCleaner->deleteUploadedFiles($state->submission, $state->reference);
+
     $this->context->finish($state);
+
+    try {
+      $record = $this->entityTypeManager->getStorage('webform_handoff')->create([
+        'reference' => $state->reference,
+        'webform' => $state->webformId,
+        'recipient_status' => $recipient_status,
+        'acknowledgement_status' => $acknowledgement_status,
+        'alert_status' => Handoff::ALERT_NOT_APPLICABLE,
+      ]);
+      if ($record instanceof Handoff) {
+        $record->setFileOutcomes($files);
+      }
+      $record->save();
+    }
+    catch (\Throwable) {
+      $this->logger->error('The handoff record of the submission @reference could not be saved.', ['@reference' => $state->reference]);
+    }
+    if ($recipient_status !== SubmissionState::STATUS_SENT) {
+      $this->logger->error('The recipient email of the submission @reference was not sent.', ['@reference' => $state->reference]);
+    }
   }
 
 }

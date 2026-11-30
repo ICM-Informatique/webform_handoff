@@ -10,6 +10,7 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\webform\WebformSubmissionInterface;
 use Drupal\webform_handoff\HandoffContext;
 use Drupal\webform_handoff\HandoffMailer;
+use Drupal\webform_handoff\HandoffPurger;
 use Drupal\webform_handoff\HeldMessage;
 
 /**
@@ -24,10 +25,23 @@ final class HandoffHooks {
    *
    * @param \Drupal\webform_handoff\HandoffContext $context
    *   The handoff context.
+   * @param \Drupal\webform_handoff\HandoffPurger $purger
+   *   The purger.
    */
   public function __construct(
     private readonly HandoffContext $context,
+    private readonly HandoffPurger $purger,
   ) {}
+
+  /**
+   * Implements hook_cron().
+   *
+   * Deletes the handoff records older than the retention period.
+   */
+  #[Hook('cron')]
+  public function cron(): void {
+    $this->purger->purgeExpired();
+  }
 
   /**
    * Implements hook_mail_alter().
