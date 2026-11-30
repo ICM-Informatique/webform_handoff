@@ -8,9 +8,8 @@ package "Webform 6.3 (not modified)" {
 }
 
 package "Drupal core (not modified)" {
-  interface "MailManagerInterface" as MailManagerInterface
-  class "MailManager\nservice plugin.manager.mail" as MailManager
-  MailManager ..|> MailManagerInterface
+  interface "MailManagerInterface\nservice plugin.manager.mail" as MailManagerInterface
+  interface "DestructableInterface" as DestructableInterface
 }
 
 package "webform_handoff" {
@@ -26,24 +25,27 @@ package "webform_handoff" {
     + getSummary()
   }
 
-  class "HandoffContext" as Context <<(S,#7FB2E5) service>> {
+  class "HandoffContext\ntagged needs_destruction" as Context <<(S,#7FB2E5) service>> {
     in-memory state for the current request,
     keyed by submission UUID
     --
     + start() : reference
     + getReference() : reference or NULL
+    + holdMessage()
+    + takeHeldMessages() : messages
     + recordMailResult()
-    + cancelAcknowledgement()
     + getOutcome() : HandoffOutcome
+    + destruct()
   }
 
   class "ReferenceGenerator" as Generator <<(S,#7FB2E5) service>> {
     + generate() : reference
   }
 
-  class "TrackingMailManager\ndecorates plugin.manager.mail" as Tracking <<(S,#7FB2E5) service>> {
-    + mail() : message array
-    other methods delegate to the inner service
+  class "HandoffMailer" as Mailer <<(S,#7FB2E5) service>> {
+    + intercept(message) : bool
+    + dispatch(held message) : bool
+    + sendFailureEmail() : bool
   }
 
   class "HandoffHooks" as Hooks <<(K,#A57FDB) hooks>> {
@@ -86,16 +88,18 @@ package "webform_handoff" {
 }
 
 Handler --|> WebformHandlerBase
-Tracking ..|> MailManagerInterface
-Tracking o--> "1" MailManager : inner
-EmailWebformHandler ..> Tracking : mail()
+Context ..|> DestructableInterface
+EmailWebformHandler ..> MailManagerInterface : mail()
+Mailer ..> MailManagerInterface : mail()
 
 Handler ..> Context : start()
 Context ..> Generator
-Hooks ..> Context
-Tracking ..> Context : recordMailResult()
+Hooks ..> Mailer : mailAlter
+Mailer ..> Context : hold, record
 Hooks ..> Finalizer : on insert
-Finalizer ..> Context : getOutcome()
+Finalizer ..> Context : takeHeldMessages(), getOutcome()
+Finalizer ..> Mailer : dispatch
+Context ..> Mailer : destruct: dispatch what is left
 Finalizer ..> Cleaner
 Finalizer ..> Alert
 Finalizer ..> Handoff : creates
@@ -108,10 +112,20 @@ ExportController ..> Exporter
 Drush ..> Exporter
 Dashboard ..> Handoff
 
-note right of Tracking
-  Records the real result of the Webform
-  emails marked by mailAlter.
-  Never records addresses.
+note right of Mailer
+  intercept: cancels the first send of the
+  emails of the designated handlers and keeps
+  the prepared message in memory.
+  dispatch: sends it again with the same
+  arguments and returns the real result.
+  No core service is replaced.
+end note
+
+note bottom of Context
+  Safety net: at the end of the request,
+  even after an error, any message that was
+  held but not dispatched is sent and a
+  warning with the reference is logged.
 end note
 
 note bottom of Hooks
