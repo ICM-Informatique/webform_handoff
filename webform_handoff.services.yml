@@ -17,12 +17,26 @@ services:
 
   webform_handoff.context:
     class: Drupal\webform_handoff\HandoffContext
-    arguments: ['@webform_handoff.reference_generator', '@config.factory']
+    arguments: ['@webform_handoff.reference_generator', '@config.factory', '@entity_type.manager']
   Drupal\webform_handoff\HandoffContext: '@webform_handoff.context'
 
   webform_handoff.finalizer:
     class: Drupal\webform_handoff\HandoffFinalizer
-    arguments: ['@webform_handoff.context', '@webform_handoff.mailer']
+    arguments:
+      - '@webform_handoff.context'
+      - '@webform_handoff.mailer'
+      - '@webform_handoff.file_cleaner'
+      - '@entity_type.manager'
+      - '@logger.channel.webform_handoff'
     tags:
       - { name: needs_destruction }
   Drupal\webform_handoff\HandoffFinalizer: '@webform_handoff.finalizer'
+
+  webform_handoff.file_cleaner:
+    class: Drupal\webform_handoff\UploadedFileCleaner
+    arguments: ['@entity_type.manager', '@logger.channel.webform_handoff']
+  Drupal\webform_handoff\UploadedFileCleaner: '@webform_handoff.file_cleaner'
+
+  webform_handoff.purger:
+    class: Drupal\webform_handoff\HandoffPurger
+  Drupal\webform_handoff\HandoffPurger: '@webform_handoff.purger'

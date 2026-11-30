@@ -5,6 +5,9 @@ webform_handoff.settings:
     reference_prefix:
       type: string
       label: 'Reference prefix'
+    retention_days:
+      type: integer
+      label: 'Retention period of the handoff records, in days (0 = forever)'
 
 webform.handler.handoff:
   type: mapping

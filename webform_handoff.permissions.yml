@@ -1,0 +1,12 @@
+view webform handoff records:
+  title: 'View handoff records'
+  description: 'View the delivery records of the submissions: reference, dates and results, without personal data.'
+
+export webform handoff records:
+  title: 'Export handoff records'
+  description: 'Export the delivery records as CSV or JSON.'
+
+administer webform handoff:
+  title: 'Administer Webform Handoff'
+  description: 'Change the settings of Webform Handoff and delete handoff records.'
+  restrict access: true

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\webform_handoff;
 
+use Drupal\webform\WebformSubmissionInterface;
+
 /**
  * The in-memory handoff state of one submission during the current request.
  */
@@ -68,6 +70,8 @@ final class SubmissionState {
   /**
    * Constructs a SubmissionState.
    *
+   * @param \Drupal\webform\WebformSubmissionInterface $submission
+   *   The submission.
    * @param string $reference
    *   The reference of the submission.
    * @param string $webformId
@@ -79,6 +83,7 @@ final class SubmissionState {
    *   empty string.
    */
   public function __construct(
+    public readonly WebformSubmissionInterface $submission,
     public readonly string $reference,
     public readonly string $webformId,
     public readonly string $recipientHandler,
