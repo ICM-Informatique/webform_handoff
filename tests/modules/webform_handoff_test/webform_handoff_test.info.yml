@@ -1,0 +1,6 @@
+name: 'Webform Handoff test'
+type: module
+description: 'Test support for Webform Handoff: a mail collector that fails for one address.'
+package: Testing
+hidden: true
+core_version_requirement: ^11.4

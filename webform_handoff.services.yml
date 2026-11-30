@@ -2,10 +2,27 @@ services:
   _defaults:
     autowire: true
 
+  logger.channel.webform_handoff:
+    parent: logger.channel_base
+    arguments: ['webform_handoff']
+
   webform_handoff.reference_generator:
     class: Drupal\webform_handoff\ReferenceGenerator
   Drupal\webform_handoff\ReferenceGenerator: '@webform_handoff.reference_generator'
 
+  webform_handoff.mailer:
+    class: Drupal\webform_handoff\HandoffMailer
+    arguments: ['@plugin.manager.mail']
+  Drupal\webform_handoff\HandoffMailer: '@webform_handoff.mailer'
+
   webform_handoff.context:
     class: Drupal\webform_handoff\HandoffContext
+    arguments: ['@webform_handoff.reference_generator', '@config.factory']
   Drupal\webform_handoff\HandoffContext: '@webform_handoff.context'
+
+  webform_handoff.finalizer:
+    class: Drupal\webform_handoff\HandoffFinalizer
+    arguments: ['@webform_handoff.context', '@webform_handoff.mailer']
+    tags:
+      - { name: needs_destruction }
+  Drupal\webform_handoff\HandoffFinalizer: '@webform_handoff.finalizer'

@@ -10,7 +10,7 @@ participant "HandoffContext" as Context
 participant "Email handlers\nrecipient and acknowledgement" as Email
 participant "HandoffMailer\nand mailAlter" as Mailer
 participant "Mail service\nplugin.manager.mail" as Mail
-participant "HandoffFinalizer\nsubmission insert hook" as Finalizer
+participant "HandoffFinalizer" as Finalizer
 database "Handoff\nrecords" as Store
 participant "Cron" as Cron
 
@@ -28,8 +28,9 @@ Mail -> Mailer : mailAlter
 Mailer -> Context : hold the prepared message,\nin memory only
 Mailer -> Mail : send = FALSE, first send cancelled
 
-Form -> Finalizer : webform_submission insert hook
-Finalizer -> Context : take the held messages
+Form -> Handler : confirmForm, after the postSave\nof every handler
+Handler -> Finalizer : finalize
+Finalizer -> Context : get the held messages
 Finalizer -> Mailer : dispatch the recipient email
 Mailer -> Mail : mail, same arguments, marked as dispatched
 Mail --> Mailer : real result
@@ -57,8 +58,8 @@ else recipient email sent
   Handler -> Visitor : normal confirmation with the reference
 end
 
-== End of the request, even after an error ==
-Context -> Mailer : dispatch any message still held,\nlog a warning with the reference
+== End of the request ==
+Finalizer -> Finalizer : destruct: finalize any submission not finalized yet,\nfor example saved programmatically or interrupted by an error
 
 == Later ==
 Cron -> Store : retry pending alerts until they are sent

@@ -21,21 +21,21 @@ package "webform_handoff" {
     + buildConfigurationForm()
     + validateConfigurationForm()
     + preSave()
+    + confirmForm()
     + preprocessConfirmation()
     + getSummary()
   }
 
-  class "HandoffContext\ntagged needs_destruction" as Context <<(S,#7FB2E5) service>> {
+  class "HandoffContext" as Context <<(S,#7FB2E5) service>> {
     in-memory state for the current request,
     keyed by submission UUID
     --
     + start() : reference
     + getReference() : reference or NULL
-    + holdMessage()
-    + takeHeldMessages() : messages
-    + recordMailResult()
-    + getOutcome() : HandoffOutcome
-    + destruct()
+    + hold(message) : bool
+    + getState() : SubmissionState
+    + getUnfinishedStates()
+    + finish()
   }
 
   class "ReferenceGenerator" as Generator <<(S,#7FB2E5) service>> {
@@ -43,14 +43,12 @@ package "webform_handoff" {
   }
 
   class "HandoffMailer" as Mailer <<(S,#7FB2E5) service>> {
-    + intercept(message) : bool
     + dispatch(held message) : bool
     + sendFailureEmail() : bool
   }
 
   class "HandoffHooks" as Hooks <<(K,#A57FDB) hooks>> {
     + mailAlter()
-    + webformSubmissionInsert()
     + tokenInfo()
     + tokens()
     + mail()
@@ -58,8 +56,9 @@ package "webform_handoff" {
     + theme()
   }
 
-  class "HandoffFinalizer" as Finalizer <<(S,#7FB2E5) service>> {
+  class "HandoffFinalizer\ntagged needs_destruction" as Finalizer <<(S,#7FB2E5) service>> {
     + finalize()
+    + destruct()
   }
 
   class "UploadedFileCleaner" as Cleaner <<(S,#7FB2E5) service>> {
@@ -88,18 +87,16 @@ package "webform_handoff" {
 }
 
 Handler --|> WebformHandlerBase
-Context ..|> DestructableInterface
+Finalizer ..|> DestructableInterface
 EmailWebformHandler ..> MailManagerInterface : mail()
 Mailer ..> MailManagerInterface : mail()
 
 Handler ..> Context : start()
 Context ..> Generator
-Hooks ..> Mailer : mailAlter
-Mailer ..> Context : hold, record
-Hooks ..> Finalizer : on insert
-Finalizer ..> Context : takeHeldMessages(), getOutcome()
+Hooks ..> Context : mailAlter: hold
+Handler ..> Finalizer : confirmForm()
+Finalizer ..> Context : getState(), finish()
 Finalizer ..> Mailer : dispatch
-Context ..> Mailer : destruct: dispatch what is left
 Finalizer ..> Cleaner
 Finalizer ..> Alert
 Finalizer ..> Handoff : creates
@@ -113,26 +110,20 @@ Drush ..> Exporter
 Dashboard ..> Handoff
 
 note right of Mailer
-  intercept: cancels the first send of the
-  emails of the designated handlers and keeps
-  the prepared message in memory.
-  dispatch: sends it again with the same
+  mailAlter cancels the first send of the
+  emails of the designated handlers and the
+  context keeps the prepared message in memory.
+  dispatch sends it again with the same
   arguments and returns the real result.
   No core service is replaced.
 end note
 
-note bottom of Context
-  Safety net: at the end of the request,
-  even after an error, any message that was
-  held but not dispatched is sent and a
-  warning with the reference is logged.
-end note
-
-note bottom of Hooks
-  webformSubmissionInsert runs after all postSave
-  methods, even when results are disabled:
-  the end of processing does not depend on
-  handler weights.
+note bottom of Finalizer
+  End of processing, after the postSave of
+  every handler whatever their weights:
+  in confirmForm for form submissions,
+  otherwise at the end of the request.
+  Safety net: a held email is always sent.
 end note
 
 note right of Handler

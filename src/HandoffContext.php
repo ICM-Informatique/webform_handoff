@@ -17,11 +17,16 @@ use Drupal\webform\WebformSubmissionInterface;
 final class HandoffContext {
 
   /**
-   * The references, keyed by submission UUID.
+   * The states of the tracked submissions, keyed by submission UUID.
    *
-   * @var array<string, string>
+   * @var array<string, \Drupal\webform_handoff\SubmissionState>
    */
-  private array $references = [];
+  private array $states = [];
+
+  /**
+   * The UUID of the submission being saved, if any.
+   */
+  private ?string $active = NULL;
 
   /**
    * Constructs a HandoffContext.
@@ -43,16 +48,27 @@ final class HandoffContext {
    *
    * @param \Drupal\webform\WebformSubmissionInterface $submission
    *   The submission.
+   * @param string $recipientHandler
+   *   The ID of the email handler that sends to the recipient.
+   * @param string $acknowledgementHandler
+   *   The ID of the email handler that sends the acknowledgement, or an
+   *   empty string.
    *
    * @return string
    *   The reference of the submission.
    */
-  public function start(WebformSubmissionInterface $submission): string {
-    $key = $this->key($submission);
-    if (!isset($this->references[$key])) {
-      $this->references[$key] = $this->referenceGenerator->generate($this->prefix());
+  public function start(WebformSubmissionInterface $submission, string $recipientHandler = '', string $acknowledgementHandler = ''): string {
+    $uuid = $this->key($submission);
+    if (!isset($this->states[$uuid])) {
+      $this->states[$uuid] = new SubmissionState(
+        $this->referenceGenerator->generate($this->prefix()),
+        (string) $submission->getWebform()->id(),
+        $recipientHandler,
+        $acknowledgementHandler,
+      );
     }
-    return $this->references[$key];
+    $this->active = $uuid;
+    return $this->states[$uuid]->reference;
   }
 
   /**
@@ -65,11 +81,83 @@ final class HandoffContext {
    *   The reference, or NULL when the submission is not tracked.
    */
   public function getReference(WebformSubmissionInterface $submission): ?string {
-    return $this->references[$this->key($submission)] ?? NULL;
+    return $this->getState($submission)?->reference;
   }
 
   /**
-   * Returns the key of a submission in the state arrays.
+   * Returns the state of a tracked submission.
+   *
+   * @param \Drupal\webform\WebformSubmissionInterface $submission
+   *   The submission.
+   *
+   * @return \Drupal\webform_handoff\SubmissionState|null
+   *   The state, or NULL when the submission is not tracked.
+   */
+  public function getState(WebformSubmissionInterface $submission): ?SubmissionState {
+    return $this->states[$this->key($submission)] ?? NULL;
+  }
+
+  /**
+   * Holds an email of a tracked submission instead of sending it.
+   *
+   * The submission is identified by the submission object that Webform
+   * passes in the email parameters when available, otherwise by the
+   * submission being saved. Webform removes the objects from the parameters
+   * in tests.
+   *
+   * @param \Drupal\webform_handoff\HeldMessage $message
+   *   The email prepared by Webform.
+   *
+   * @return bool
+   *   TRUE when the email belongs to a designated email handler of a tracked
+   *   submission and was held; its first send must then be cancelled.
+   */
+  public function hold(HeldMessage $message): bool {
+    if ($message->module !== 'webform') {
+      return FALSE;
+    }
+    $submission = $message->params['webform_submission'] ?? NULL;
+    $uuid = $submission instanceof WebformSubmissionInterface ? $submission->uuid() : $this->active;
+    if (!is_string($uuid) || !isset($this->states[$uuid])) {
+      return FALSE;
+    }
+    $state = $this->states[$uuid];
+    $role = $state->roleForKey($message->key);
+    if ($state->finished || $role === NULL || isset($state->held[$role])) {
+      return FALSE;
+    }
+    $state->held[$role] = $message;
+    return TRUE;
+  }
+
+  /**
+   * Returns the states whose processing has not finished yet.
+   *
+   * @return list<\Drupal\webform_handoff\SubmissionState>
+   *   The unfinished states.
+   */
+  public function getUnfinishedStates(): array {
+    return array_values(array_filter($this->states, static fn (SubmissionState $state): bool => !$state->finished));
+  }
+
+  /**
+   * Marks the end of processing of a submission.
+   *
+   * Held emails are forgotten: they must have been dispatched before.
+   *
+   * @param \Drupal\webform_handoff\SubmissionState $state
+   *   The state of the submission.
+   */
+  public function finish(SubmissionState $state): void {
+    $state->finished = TRUE;
+    $state->held = [];
+    if ($this->active !== NULL && ($this->states[$this->active] ?? NULL) === $state) {
+      $this->active = NULL;
+    }
+  }
+
+  /**
+   * Returns the key of a submission in the state array.
    */
   private function key(WebformSubmissionInterface $submission): string {
     $uuid = $submission->uuid();
