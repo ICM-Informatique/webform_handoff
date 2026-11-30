@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\webform_handoff\Hook;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\State\StateInterface;
 use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\webform\WebformSubmissionInterface;
+use Drupal\webform_handoff\AlertSender;
 use Drupal\webform_handoff\HandoffContext;
 use Drupal\webform_handoff\HandoffMailer;
 use Drupal\webform_handoff\HandoffPurger;
@@ -27,20 +30,74 @@ final class HandoffHooks {
    *   The handoff context.
    * @param \Drupal\webform_handoff\HandoffPurger $purger
    *   The purger.
+   * @param \Drupal\webform_handoff\AlertSender $alertSender
+   *   The alert sender.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The configuration factory.
+   * @param \Drupal\Core\State\StateInterface $state
+   *   The state.
    */
   public function __construct(
     private readonly HandoffContext $context,
     private readonly HandoffPurger $purger,
+    private readonly AlertSender $alertSender,
+    private readonly ConfigFactoryInterface $configFactory,
+    private readonly StateInterface $state,
   ) {}
+
+  /**
+   * The state key of the contact details shown to the visitor on failure.
+   */
+  public const STATE_CONTACT = 'webform_handoff.contact_details';
 
   /**
    * Implements hook_cron().
    *
-   * Deletes the handoff records older than the retention period.
+   * Retries the pending alerts and deletes the handoff records older than
+   * the retention period.
    */
   #[Hook('cron')]
   public function cron(): void {
+    $this->alertSender->retryPending();
     $this->purger->purgeExpired();
+  }
+
+  /**
+   * Implements hook_mail().
+   *
+   * Builds the failure email to the visitor and the alert to the site owner
+   * from the texts of the module settings. Placeholders in square brackets
+   * are replaced; the emails contain no personal data.
+   *
+   * @param string $key
+   *   The email key.
+   * @param array<mixed> $message
+   *   The message.
+   * @param array<mixed> $params
+   *   The parameters.
+   */
+  #[Hook('mail')]
+  public function mail(string $key, array &$message, array $params): void {
+    $config = $this->configFactory->get('webform_handoff.settings');
+    $replacements = [
+      '[reference]' => $this->stringParam($params, 'reference'),
+      '[webform]' => $this->stringParam($params, 'webform'),
+      '[date]' => $this->stringParam($params, 'date'),
+      '[nature]' => $this->stringParam($params, 'nature') === 'not_sent' ? 'sent' : 'delivered',
+      '[contact]' => $this->getContactDetails(),
+    ];
+    $prefix = match ($key) {
+      'visitor_failure' => 'visitor_failure',
+      'alert' => 'alert',
+      default => NULL,
+    };
+    if ($prefix === NULL) {
+      return;
+    }
+    $subject = $config->get($prefix . '_subject');
+    $body = $config->get($prefix . '_body');
+    $message['subject'] = strtr(is_string($subject) ? $subject : '', $replacements);
+    $message['body'][] = strtr(is_string($body) ? $body : '', $replacements);
   }
 
   /**
@@ -62,6 +119,27 @@ final class HandoffHooks {
     if ($held !== NULL && $this->context->hold($held)) {
       $message['send'] = FALSE;
     }
+  }
+
+  /**
+   * Returns a string parameter of an email.
+   *
+   * @param array<mixed> $params
+   *   The parameters.
+   * @param string $name
+   *   The parameter name.
+   */
+  private function stringParam(array $params, string $name): string {
+    $value = $params[$name] ?? '';
+    return is_string($value) ? $value : '';
+  }
+
+  /**
+   * Returns the contact details shown to the visitor on failure.
+   */
+  private function getContactDetails(): string {
+    $value = $this->state->get(self::STATE_CONTACT, '');
+    return is_string($value) ? $value : '';
   }
 
   /**

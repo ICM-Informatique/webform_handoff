@@ -79,9 +79,10 @@ final class MailDispatchTest extends KernelTestBase {
     $submission = $this->submit();
     $this->endRequest();
 
+    // The acknowledgement is replaced by the failure email to the visitor.
     $mails = $this->getMails();
-    self::assertCount(1, $mails);
-    self::assertSame('copy@example.com', $mails[0]['to']);
+    self::assertSame(['copy@example.com', 'visitor@example.com'], array_column($mails, 'to'));
+    self::assertSame('webform_handoff_visitor_failure', $mails[1]['id'] ?? NULL);
 
     $state = $this->getState($submission);
     self::assertSame(SubmissionState::STATUS_FAILED, $state->statuses[SubmissionState::ROLE_RECIPIENT] ?? NULL);
