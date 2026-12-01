@@ -67,11 +67,10 @@ final class HandoffListBuilder extends EntityListBuilder {
       ->accessCheck(TRUE)
       ->sort('created', 'DESC')
       ->sort('id', 'DESC');
-    if ($this->limit) {
+    if ($this->limit !== FALSE) {
       $query->pager($this->limit);
     }
-    $ids = $query->execute();
-    return is_array($ids) ? $ids : [];
+    return $query->execute();
   }
 
   /**
@@ -119,15 +118,11 @@ final class HandoffListBuilder extends EntityListBuilder {
   /**
    * {@inheritdoc}
    *
-   * @return array<string, mixed>
+   * @return array<mixed>
    *   The render array.
    */
   public function render(): array {
-    $build = [];
-    $build['summary'] = $this->buildSummary();
-    $build += parent::render();
-    $build['#cache']['max-age'] = 0;
-    return $build;
+    return ['summary' => $this->buildSummary()] + parent::render();
   }
 
   /**
@@ -149,6 +144,8 @@ final class HandoffListBuilder extends EntityListBuilder {
     ];
     $build = [
       '#type' => 'container',
+      // The figures change with every submission.
+      '#cache' => ['max-age' => 0],
       'list' => [
         '#theme' => 'item_list',
         '#title' => $this->t('Last @days days', ['@days' => self::SUMMARY_DAYS]),
@@ -180,8 +177,7 @@ final class HandoffListBuilder extends EntityListBuilder {
     foreach ($conditions as [$field, $value, $operator]) {
       $query->condition($field, $value, $operator);
     }
-    $count = $query->execute();
-    return is_int($count) ? $count : 0;
+    return $query->execute();
   }
 
 }

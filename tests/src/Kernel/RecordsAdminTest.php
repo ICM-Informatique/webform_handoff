@@ -47,8 +47,6 @@ final class RecordsAdminTest extends KernelTestBase {
     $record = $this->createRecord('WH-AAAA-AAAA', 0, SubmissionState::STATUS_SENT, Handoff::ALERT_NOT_APPLICABLE);
     $viewer = $this->createUser(['view webform handoff records']);
     $other = $this->createUser();
-    self::assertNotFalse($viewer);
-    self::assertNotFalse($other);
 
     $access = \Drupal::accessManager();
     $parameters = ['webform_handoff' => $record->id()];

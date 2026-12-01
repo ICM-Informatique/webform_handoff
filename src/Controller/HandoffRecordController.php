@@ -64,7 +64,9 @@ final class HandoffRecordController extends ControllerBase {
       [$this->t('Alert sent'), $this->date($record->getTimestamp('alert_sent'))],
     ];
 
-    $build = [];
+    $build = [
+      '#cache' => ['max-age' => 0],
+    ];
     $build['record'] = [
       '#type' => 'table',
       '#rows' => array_map(static fn (array $row): array => [
@@ -93,7 +95,6 @@ final class HandoffRecordController extends ControllerBase {
       '#tag' => 'p',
       '#value' => $this->t('This record contains no personal data: no field values, no email addresses and no file names.'),
     ];
-    $build['#cache']['max-age'] = 0;
     return $build;
   }
 
