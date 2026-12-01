@@ -5,3 +5,24 @@ webform_handoff.settings:
     _title: 'Webform Handoff'
   requirements:
     _permission: 'administer webform handoff'
+
+entity.webform_handoff.collection:
+  path: '/admin/reports/webform-handoff'
+  defaults:
+    _entity_list: 'webform_handoff'
+    _title: 'Webform Handoff'
+  requirements:
+    _permission: 'view webform handoff records+administer webform handoff'
+
+entity.webform_handoff.canonical:
+  path: '/admin/reports/webform-handoff/{webform_handoff}'
+  defaults:
+    _controller: '\Drupal\webform_handoff\Controller\HandoffRecordController::view'
+    _title_callback: '\Drupal\webform_handoff\Controller\HandoffRecordController::title'
+  requirements:
+    _entity_access: 'webform_handoff.view'
+    webform_handoff: '\d+'
+  options:
+    parameters:
+      webform_handoff:
+        type: 'entity:webform_handoff'
