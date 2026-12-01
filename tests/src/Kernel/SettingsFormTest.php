@@ -48,10 +48,9 @@ final class SettingsFormTest extends KernelTestBase {
     ]);
     self::assertSame([], $form_state->getErrors());
 
-    $config = $this->config('webform_handoff.settings');
-    self::assertSame('PS', $config->get('reference_prefix'));
-    self::assertSame(30, $config->get('retention_days'));
-    self::assertSame('Request not transmitted', $config->get('failure_screen_title'));
+    self::assertSame('PS', $this->storedSetting('reference_prefix'));
+    self::assertSame(30, $this->storedSetting('retention_days'));
+    self::assertSame('Request not transmitted', $this->storedSetting('failure_screen_title'));
     self::assertSame('Phone 000 000 00 00', \Drupal::state()->get(HandoffHooks::STATE_CONTACT));
     self::assertSame('owner@example.com, team@example.com', \Drupal::state()->get(AlertSender::STATE_RECIPIENTS));
   }
@@ -70,7 +69,7 @@ final class SettingsFormTest extends KernelTestBase {
     self::assertArrayHasKey('retention_days', $errors);
     self::assertArrayHasKey('alert_recipients', $errors);
 
-    self::assertSame('WH', $this->config('webform_handoff.settings')->get('reference_prefix'));
+    self::assertSame('WH', $this->storedSetting('reference_prefix'));
     self::assertNull(\Drupal::state()->get(AlertSender::STATE_RECIPIENTS));
   }
 
@@ -82,6 +81,14 @@ final class SettingsFormTest extends KernelTestBase {
     $route = \Drupal::service('router.route_provider')->getRouteByName('webform_handoff.settings');
     self::assertSame('/admin/config/services/webform-handoff', $route->getPath());
     self::assertSame('administer webform handoff', $route->getRequirement('_permission'));
+  }
+
+  /**
+   * Returns a setting as stored, not as held in memory by the form.
+   */
+  private function storedSetting(string $key): mixed {
+    $data = \Drupal::service('config.storage')->read('webform_handoff.settings');
+    return is_array($data) ? ($data[$key] ?? NULL) : NULL;
   }
 
   /**

@@ -1,3 +1,4 @@
+langcode: en
 reference_prefix: WH
 retention_days: 365
 failure_screen_title: 'Your request could not be transmitted'
