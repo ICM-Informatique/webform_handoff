@@ -3,3 +3,9 @@ webform_handoff.settings:
   description: 'Configure the references, the failure texts, the contact details and the alert of Webform Handoff.'
   route_name: webform_handoff.settings
   parent: system.admin_config_services
+
+entity.webform_handoff.collection:
+  title: 'Webform Handoff'
+  description: 'Delivery records of the webform submissions: references and results, without personal data.'
+  route_name: entity.webform_handoff.collection
+  parent: system.admin_reports

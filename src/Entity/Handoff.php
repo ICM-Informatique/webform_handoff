@@ -11,6 +11,7 @@ use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\views\EntityViewsData;
 use Drupal\webform_handoff\HandoffAccessControlHandler;
+use Drupal\webform_handoff\HandoffListBuilder;
 use Drupal\webform_handoff\SubmissionState;
 
 /**
@@ -33,7 +34,12 @@ use Drupal\webform_handoff\SubmissionState;
   ],
   handlers: [
     'access' => HandoffAccessControlHandler::class,
+    'list_builder' => HandoffListBuilder::class,
     'views_data' => EntityViewsData::class,
+  ],
+  links: [
+    'canonical' => '/admin/reports/webform-handoff/{webform_handoff}',
+    'collection' => '/admin/reports/webform-handoff',
   ],
   base_table: 'webform_handoff',
   admin_permission: 'administer webform handoff',
@@ -145,6 +151,47 @@ final class Handoff extends ContentEntityBase {
   public function getReference(): string {
     $value = $this->get('reference')->value;
     return is_string($value) ? $value : '';
+  }
+
+  /**
+   * Returns the value of a string or list field.
+   */
+  public function getStringValue(string $field_name): string {
+    $value = $this->get($field_name)->value;
+    return is_string($value) ? $value : '';
+  }
+
+  /**
+   * Returns the label of the value of a list field.
+   */
+  public function getOptionLabel(string $field_name): string {
+    $value = $this->getStringValue($field_name);
+    $options = $this->getFieldDefinition($field_name)?->getSetting('allowed_values');
+    $label = is_array($options) ? ($options[$value] ?? NULL) : NULL;
+    return is_string($label) ? $label : $value;
+  }
+
+  /**
+   * Returns the value of a timestamp field, or NULL when it is empty.
+   */
+  public function getTimestamp(string $field_name): ?int {
+    $value = $this->get($field_name)->value;
+    return is_numeric($value) ? (int) $value : NULL;
+  }
+
+  /**
+   * Returns the number of alert attempts.
+   */
+  public function getAlertAttempts(): int {
+    $value = $this->get('alert_attempts')->value;
+    return is_numeric($value) ? (int) $value : 0;
+  }
+
+  /**
+   * Tells whether the failure screen was shown to the visitor.
+   */
+  public function isNoticeShown(): bool {
+    return in_array($this->get('visitor_notice_shown')->value, [TRUE, 1, '1'], TRUE);
   }
 
   /**
