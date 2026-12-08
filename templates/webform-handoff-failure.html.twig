@@ -4,13 +4,16 @@
  * Default theme implementation of the Webform Handoff failure screen.
  *
  * Shown in the inline confirmation of a webform when the recipient email of
- * the submission could not be sent.
+ * the submission could not be sent. When printed, only this screen is printed.
  *
  * Available variables:
  * - title: The title of the screen.
  * - reference: The reference of the submission.
+ * - date: The date and time of the attempt.
  * - message: The message, as plain text.
  * - contact: The contact details of the site, as plain text.
+ * - pdf: The PDF receipt, encoded in base64, or empty.
+ * - pdf_file_name: The file name of the PDF receipt.
  *
  * @ingroup themeable
  */
@@ -22,11 +25,19 @@
   <p class="webform-handoff-failure__reference">
     {{ 'Your reference:'|t }} <strong>{{ reference }}</strong>
   </p>
+  {% if date %}
+    <p class="webform-handoff-failure__date">{{ 'Date of the attempt: @date'|t({'@date': date}) }}</p>
+  {% endif %}
   {% if message %}
     <div class="webform-handoff-failure__message">{{ message|nl2br }}</div>
   {% endif %}
   {% if contact %}
     <div class="webform-handoff-failure__contact">{{ contact|nl2br }}</div>
   {% endif %}
-  <button type="button" class="button webform-handoff-failure__print js-webform-handoff-print" hidden>{{ 'Print or save as PDF'|t }}</button>
+  <div class="webform-handoff-failure__actions">
+    <button type="button" class="button webform-handoff-failure__print js-webform-handoff-print" hidden>{{ 'Print'|t }}</button>
+    {% if pdf %}
+      <a class="button webform-handoff-failure__download js-webform-handoff-download" href="data:application/pdf;base64,{{ pdf }}" download="{{ pdf_file_name }}" type="application/pdf">{{ 'Save as PDF'|t }}</a>
+    {% endif %}
+  </div>
 </div>

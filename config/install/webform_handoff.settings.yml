@@ -6,6 +6,14 @@ failure_screen_message: |
   Because of a technical problem, your request could not be transmitted to its recipient. The files you sent have been deleted.
 
   Please contact us directly and give the reference above.
+pdf_page_size: a4
+pdf_margin: 20
+pdf_font_size: 11
+pdf_accent_color: '#1F5C99'
+pdf_logo: 0
+pdf_logo_width: 40
+pdf_header: '[site]'
+pdf_footer: '[site] - [reference] - [date]'
 visitor_failure_subject: 'Your request [reference] could not be transmitted'
 visitor_failure_body: |
   Your request could not be transmitted to its recipient, because of a technical problem.
