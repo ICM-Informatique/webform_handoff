@@ -30,9 +30,7 @@ final class HandoffCommands extends DrushCommands {
    * Creates the commands.
    */
   public static function create(ContainerInterface $container): self {
-    $exporter = $container->get('webform_handoff.exporter');
-    assert($exporter instanceof HandoffExporter);
-    return new self($exporter);
+    return new self($container->get('webform_handoff.exporter'));
   }
 
   /**
