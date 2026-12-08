@@ -98,7 +98,7 @@ final class FailureReceiptTest extends KernelTestBase {
       ->save();
     $pdf = $this->build();
     self::assertSame(1, preg_match('/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/', $pdf, $matches));
-    $pages = (int) ($matches[1] ?? 0);
+    $pages = (int) $matches[1];
     self::assertGreaterThan(1, $pages);
     // The footer is drawn once on every page.
     self::assertSame($pages, substr_count($pdf, '(Footer line) Tj'));
