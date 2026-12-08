@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityListBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Url;
 use Drupal\webform_handoff\Entity\Handoff;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -122,7 +123,33 @@ final class HandoffListBuilder extends EntityListBuilder {
    *   The render array.
    */
   public function render(): array {
-    return ['summary' => $this->buildSummary()] + parent::render();
+    return ['summary' => $this->buildSummary(), 'export' => $this->buildExportLinks()] + parent::render();
+  }
+
+  /**
+   * Builds the export links, shown only to users who may export.
+   *
+   * @return array<string, mixed>
+   *   The render array.
+   */
+  private function buildExportLinks(): array {
+    $links = [];
+    foreach (HandoffExporter::FORMATS as $format) {
+      $url = Url::fromRoute('webform_handoff.export', ['format' => $format]);
+      if ($url->access()) {
+        $links[$format] = [
+          'title' => $this->t('Export as @format', ['@format' => strtoupper($format)]),
+          'url' => $url,
+          'attributes' => ['class' => ['button', 'button--small']],
+        ];
+      }
+    }
+    return [
+      '#theme' => 'links',
+      '#links' => $links,
+      '#attributes' => ['class' => ['action-links']],
+      '#cache' => ['contexts' => ['user.permissions']],
+    ];
   }
 
   /**

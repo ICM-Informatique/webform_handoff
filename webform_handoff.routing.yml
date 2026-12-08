@@ -26,3 +26,11 @@ entity.webform_handoff.canonical:
     parameters:
       webform_handoff:
         type: 'entity:webform_handoff'
+
+webform_handoff.export:
+  path: '/admin/reports/webform-handoff/export/{format}'
+  defaults:
+    _controller: '\Drupal\webform_handoff\Controller\HandoffExportController::download'
+  requirements:
+    _permission: 'export webform handoff records+administer webform handoff'
+    format: 'csv|json'
