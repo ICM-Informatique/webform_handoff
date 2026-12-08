@@ -86,7 +86,8 @@ final class SettingsFormTest extends KernelTestBase {
       'pdf_page_size' => 'letter',
       'pdf_accent_color' => '#336699',
       'pdf_header' => "[site]\nTest street 1",
-      'pdf_logo' => [$logo->id()],
+      // A programmatic submission passes the file IDs as the upload widget does.
+      'pdf_logo' => ['fids' => (string) $logo->id()],
     ]);
     self::assertSame([], $form_state->getErrors());
     self::assertSame('letter', $this->storedSetting('pdf_page_size'));
@@ -99,7 +100,7 @@ final class SettingsFormTest extends KernelTestBase {
 
     // An image with transparency is refused.
     $transparent = $this->createImage('transparent.png', PdfFixtures::decode(PdfFixtures::PNG_RGBA));
-    $form_state = $this->submit(['pdf_logo' => [$transparent->id()]]);
+    $form_state = $this->submit(['pdf_logo' => ['fids' => (string) $transparent->id()]]);
     self::assertArrayHasKey('pdf_logo', $form_state->getErrors());
   }
 

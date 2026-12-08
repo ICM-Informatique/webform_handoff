@@ -341,6 +341,9 @@ final class SettingsForm extends ConfigFormBase {
    * Returns the logo file chosen in the form, or NULL.
    */
   private function logoFile(mixed $value): ?FileInterface {
+    if (is_array($value) && isset($value['fids'])) {
+      $value = $value['fids'];
+    }
     $file_id = is_array($value) ? reset($value) : $value;
     if (!is_numeric($file_id) || (int) $file_id <= 0) {
       return NULL;
