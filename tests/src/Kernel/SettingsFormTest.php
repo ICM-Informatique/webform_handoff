@@ -7,6 +7,7 @@ namespace Drupal\Tests\webform_handoff\Kernel;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\Tests\webform_handoff\Unit\Pdf\PdfFixtures;
 use Drupal\file\Entity\File;
 use Drupal\webform_handoff\AlertSender;
@@ -21,6 +22,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('webform_handoff')]
 #[RunTestsInSeparateProcesses]
 final class SettingsFormTest extends KernelTestBase {
+
+  use UserCreationTrait;
 
   /**
    * {@inheritdoc}
@@ -81,6 +84,8 @@ final class SettingsFormTest extends KernelTestBase {
    * Tests the settings of the PDF receipt, logo included.
    */
   public function testPdfSettings(): void {
+    // The upload widget only accepts temporary files of the current user.
+    $this->setUpCurrentUser([], ['administer webform handoff']);
     $logo = $this->createImage('logo.png', PdfFixtures::decode(PdfFixtures::PNG_RGB));
     $form_state = $this->submit([
       'pdf_page_size' => 'letter',
@@ -110,7 +115,12 @@ final class SettingsFormTest extends KernelTestBase {
   private function createImage(string $name, string $content): File {
     $uri = 'public://' . $name;
     file_put_contents($uri, $content);
-    $file = File::create(['uri' => $uri, 'filename' => $name, 'status' => 0]);
+    $file = File::create([
+      'uri' => $uri,
+      'filename' => $name,
+      'status' => 0,
+      'uid' => \Drupal::currentUser()->id(),
+    ]);
     $file->save();
     return $file;
   }
