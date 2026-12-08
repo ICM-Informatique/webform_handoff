@@ -7,9 +7,9 @@ namespace Drupal\webform_handoff\Pdf;
 /**
  * An image that can be placed in a PDF without converting it.
  *
- * Grey and colour JPEG images are copied as they are. PNG images are accepted when their
- * compressed data can be copied as well: 8 bits per channel, grey or colour,
- * without transparency, palette or interlacing.
+ * Grey and colour JPEG images are copied as they are. PNG images are accepted
+ * when their compressed data can be copied as well: 8 bits per channel, grey
+ * or colour, without transparency, palette or interlacing.
  */
 final class PdfImage {
 
