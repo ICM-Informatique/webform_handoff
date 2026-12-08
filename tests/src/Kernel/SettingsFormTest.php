@@ -86,7 +86,7 @@ final class SettingsFormTest extends KernelTestBase {
       'pdf_page_size' => 'letter',
       'pdf_accent_color' => '#336699',
       'pdf_header' => "[site]\nTest street 1",
-      // A programmatic submission passes the file IDs as the upload widget does.
+      // The upload widget passes the file IDs this way.
       'pdf_logo' => ['fids' => (string) $logo->id()],
     ]);
     self::assertSame([], $form_state->getErrors());
