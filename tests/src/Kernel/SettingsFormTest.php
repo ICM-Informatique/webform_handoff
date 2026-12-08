@@ -7,6 +7,8 @@ namespace Drupal\Tests\webform_handoff\Kernel;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\Tests\webform_handoff\Unit\Pdf\PdfFixtures;
+use Drupal\file\Entity\File;
 use Drupal\webform_handoff\AlertSender;
 use Drupal\webform_handoff\Form\SettingsForm;
 use Drupal\webform_handoff\Hook\HandoffHooks;
@@ -63,14 +65,53 @@ final class SettingsFormTest extends KernelTestBase {
       'reference_prefix' => 'ps-1',
       'retention_days' => '-1',
       'alert_recipients' => 'owner@example.com, not-an-address',
+      'pdf_accent_color' => 'green',
     ]);
     $errors = $form_state->getErrors();
     self::assertArrayHasKey('reference_prefix', $errors);
     self::assertArrayHasKey('retention_days', $errors);
     self::assertArrayHasKey('alert_recipients', $errors);
+    self::assertArrayHasKey('pdf_accent_color', $errors);
 
     self::assertSame('WH', $this->storedSetting('reference_prefix'));
     self::assertNull(\Drupal::state()->get(AlertSender::STATE_RECIPIENTS));
+  }
+
+  /**
+   * Tests the settings of the PDF receipt, logo included.
+   */
+  public function testPdfSettings(): void {
+    $logo = $this->createImage('logo.png', base64_decode(PdfFixtures::PNG_RGB));
+    $form_state = $this->submit([
+      'pdf_page_size' => 'letter',
+      'pdf_accent_color' => '#336699',
+      'pdf_header' => "[site]\nTest street 1",
+      'pdf_logo' => [$logo->id()],
+    ]);
+    self::assertSame([], $form_state->getErrors());
+    self::assertSame('letter', $this->storedSetting('pdf_page_size'));
+    self::assertSame('#336699', $this->storedSetting('pdf_accent_color'));
+    self::assertSame((int) $logo->id(), $this->storedSetting('pdf_logo'));
+    $logo = File::load($logo->id());
+    self::assertInstanceOf(File::class, $logo);
+    self::assertTrue($logo->isPermanent());
+    self::assertNotEmpty(\Drupal::service('file.usage')->listUsage($logo)['webform_handoff'] ?? []);
+
+    // An image with transparency is refused.
+    $transparent = $this->createImage('transparent.png', base64_decode(PdfFixtures::PNG_RGBA));
+    $form_state = $this->submit(['pdf_logo' => [$transparent->id()]]);
+    self::assertArrayHasKey('pdf_logo', $form_state->getErrors());
+  }
+
+  /**
+   * Creates a temporary image file.
+   */
+  private function createImage(string $name, string $content): File {
+    $uri = 'public://' . $name;
+    file_put_contents($uri, $content);
+    $file = File::create(['uri' => $uri, 'filename' => $name, 'status' => 0]);
+    $file->save();
+    return $file;
   }
 
   /**
@@ -94,7 +135,7 @@ final class SettingsFormTest extends KernelTestBase {
   /**
    * Submits the settings form with the default values and some changes.
    *
-   * @param array<string, string> $values
+   * @param array<string, mixed> $values
    *   The values to change.
    */
   private function submit(array $values): FormStateInterface {
@@ -108,11 +149,18 @@ final class SettingsFormTest extends KernelTestBase {
       'visitor_failure_body',
       'alert_subject',
       'alert_body',
+      'pdf_page_size',
+      'pdf_accent_color',
+      'pdf_header',
+      'pdf_footer',
     ];
     foreach ($keys as $key) {
       $value = $config->get($key);
       $defaults[$key] = is_string($value) ? $value : '';
     }
+    $defaults['pdf_margin'] = '20';
+    $defaults['pdf_font_size'] = '11';
+    $defaults['pdf_logo_width'] = '40';
     $defaults['retention_days'] = '365';
     $defaults['contact_details'] = '';
     $defaults['alert_recipients'] = '';

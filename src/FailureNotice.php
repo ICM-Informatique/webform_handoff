@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\webform_handoff;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\State\StateInterface;
@@ -33,6 +34,10 @@ final class FailureNotice {
    *   The entity type manager.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
+   * @param \Drupal\webform_handoff\FailureReceipt $receipt
+   *   The PDF receipt builder.
+   * @param \Drupal\Component\Datetime\TimeInterface $time
+   *   The time service.
    */
   public function __construct(
     private readonly HandoffContext $context,
@@ -40,6 +45,8 @@ final class FailureNotice {
     private readonly StateInterface $state,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerInterface $logger,
+    private readonly FailureReceipt $receipt,
+    private readonly TimeInterface $time,
   ) {}
 
   /**
@@ -66,15 +73,32 @@ final class FailureNotice {
     $title = $config->get('failure_screen_title');
     $message = $config->get('failure_screen_message');
     $contact = $this->state->get(HandoffHooks::STATE_CONTACT, '');
+    $timestamp = $this->time->getRequestTime();
     return [
       '#theme' => 'webform_handoff_failure',
       '#title' => is_string($title) ? $title : '',
       '#reference' => $state->reference,
+      '#date' => $this->receipt->formatDate($timestamp),
       '#message' => is_string($message) ? $message : '',
       '#contact' => is_string($contact) ? $contact : '',
+      '#pdf' => $this->buildReceipt($state->reference, $timestamp),
+      '#pdf_file_name' => FailureReceipt::fileName($state->reference),
       '#attached' => ['library' => ['webform_handoff/failure']],
       '#cache' => ['max-age' => 0],
     ];
+  }
+
+  /**
+   * Builds the PDF receipt, encoded in base64, or returns an empty string.
+   */
+  private function buildReceipt(string $reference, int $timestamp): string {
+    try {
+      return base64_encode($this->receipt->build($reference, $timestamp));
+    }
+    catch (\Throwable) {
+      $this->logger->error('The PDF receipt of the submission @reference could not be built.', ['@reference' => $reference]);
+      return '';
+    }
   }
 
   /**

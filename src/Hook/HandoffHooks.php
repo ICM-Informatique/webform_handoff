@@ -63,8 +63,11 @@ final class HandoffHooks {
         'variables' => [
           'title' => NULL,
           'reference' => NULL,
+          'date' => NULL,
           'message' => NULL,
           'contact' => NULL,
+          'pdf' => NULL,
+          'pdf_file_name' => NULL,
         ],
       ],
     ];

@@ -64,8 +64,18 @@ final class FailureScreenTest extends KernelTestBase {
     self::assertStringContainsString('Your request could not be transmitted', $markup);
     self::assertStringContainsString($reference, $markup);
     self::assertStringContainsString('Phone 000 000 00 00', $markup);
-    self::assertStringContainsString('Print or save as PDF', $markup);
+    self::assertStringContainsString('Date of the attempt:', $markup);
+    self::assertStringContainsString('>Print<', $markup);
+    self::assertStringContainsString('Save as PDF', $markup);
+    self::assertStringContainsString('download="' . $reference . '.pdf"', $markup);
+    self::assertStringContainsString('href="data:application/pdf;base64,', $markup);
     self::assertStringNotContainsString('Thank you', $markup);
+
+    // The PDF receipt contains the reference.
+    $pdf = base64_decode((string) ($variables['message']['#pdf'] ?? ''), TRUE);
+    self::assertIsString($pdf);
+    self::assertStringStartsWith('%PDF-1.4', $pdf);
+    self::assertStringContainsString('(' . $reference . ')', $pdf);
 
     self::assertTrue($this->noticeShown($reference));
   }

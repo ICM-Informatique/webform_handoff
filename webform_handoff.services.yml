@@ -62,6 +62,8 @@ services:
       - '@state'
       - '@entity_type.manager'
       - '@logger.channel.webform_handoff'
+      - '@webform_handoff.failure_receipt'
+      - '@datetime.time'
   Drupal\webform_handoff\FailureNotice: '@webform_handoff.failure_notice'
 
   webform_handoff.exporter:
@@ -69,3 +71,12 @@ services:
     arguments:
       - '@entity_type.manager'
   Drupal\webform_handoff\HandoffExporter: '@webform_handoff.exporter'
+
+  webform_handoff.failure_receipt:
+    class: Drupal\webform_handoff\FailureReceipt
+    arguments:
+      - '@config.factory'
+      - '@state'
+      - '@entity_type.manager'
+      - '@date.formatter'
+  Drupal\webform_handoff\FailureReceipt: '@webform_handoff.failure_receipt'

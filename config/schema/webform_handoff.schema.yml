@@ -14,6 +14,30 @@ webform_handoff.settings:
     failure_screen_message:
       type: text
       label: 'Message of the failure screen'
+    pdf_page_size:
+      type: string
+      label: 'Page size of the PDF receipt'
+    pdf_margin:
+      type: integer
+      label: 'Margins of the PDF receipt, in millimetres'
+    pdf_font_size:
+      type: integer
+      label: 'Font size of the PDF receipt, in points'
+    pdf_accent_color:
+      type: color_hex
+      label: 'Accent colour of the PDF receipt'
+    pdf_logo:
+      type: integer
+      label: 'File ID of the logo of the PDF receipt'
+    pdf_logo_width:
+      type: integer
+      label: 'Width of the logo of the PDF receipt, in millimetres'
+    pdf_header:
+      type: text
+      label: 'Header of the PDF receipt'
+    pdf_footer:
+      type: text
+      label: 'Footer of the PDF receipt'
     visitor_failure_subject:
       type: label
       label: 'Subject of the failure email to the visitor'

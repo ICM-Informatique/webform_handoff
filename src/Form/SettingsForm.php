@@ -7,11 +7,16 @@ namespace Drupal\webform_handoff\Form;
 use Drupal\Component\Utility\EmailValidatorInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\State\StateInterface;
+use Drupal\file\FileInterface;
+use Drupal\file\FileUsage\FileUsageInterface;
 use Drupal\webform_handoff\AlertSender;
+use Drupal\webform_handoff\FailureReceipt;
 use Drupal\webform_handoff\Hook\HandoffHooks;
+use Drupal\webform_handoff\Pdf\PdfImage;
 use Drupal\webform_handoff\ReferenceGenerator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -40,12 +45,18 @@ final class SettingsForm extends ConfigFormBase {
    *   The state.
    * @param \Drupal\Component\Utility\EmailValidatorInterface $emailValidator
    *   The email validator.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\file\FileUsage\FileUsageInterface $fileUsage
+   *   The file usage service.
    */
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typed_config_manager,
     protected StateInterface $state,
     protected EmailValidatorInterface $emailValidator,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected FileUsageInterface $fileUsage,
   ) {
     parent::__construct($config_factory, $typed_config_manager);
   }
@@ -59,6 +70,8 @@ final class SettingsForm extends ConfigFormBase {
       $container->get('config.typed'),
       $container->get('state'),
       $container->get('email.validator'),
+      $container->get('entity_type.manager'),
+      $container->get('file.usage'),
     );
   }
 
@@ -188,6 +201,78 @@ final class SettingsForm extends ConfigFormBase {
       '#config_target' => self::CONFIG . ':alert_body',
     ];
 
+    $form['pdf'] = [
+      '#type' => 'details',
+      '#title' => $this->t('PDF receipt'),
+      '#description' => $this->t('The visitor can save the failure screen as a PDF receipt. It contains the reference, the date of the attempt, the failure texts and the contact details, and no personal data.'),
+    ];
+    $form['pdf']['pdf_page_size'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Page size'),
+      '#options' => [
+        'a4' => $this->t('A4'),
+        'letter' => $this->t('Letter'),
+      ],
+      '#config_target' => self::CONFIG . ':pdf_page_size',
+    ];
+    $form['pdf']['pdf_margin'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Margins'),
+      '#min' => 5,
+      '#max' => 50,
+      '#field_suffix' => $this->t('mm'),
+      '#config_target' => self::CONFIG . ':pdf_margin',
+    ];
+    $form['pdf']['pdf_font_size'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Font size'),
+      '#min' => 8,
+      '#max' => 16,
+      '#field_suffix' => $this->t('pt'),
+      '#config_target' => self::CONFIG . ':pdf_font_size',
+    ];
+    $form['pdf']['pdf_accent_color'] = [
+      '#type' => 'color',
+      '#title' => $this->t('Accent colour'),
+      '#description' => $this->t('Used for the title, the frame of the reference and the lines.'),
+      '#config_target' => self::CONFIG . ':pdf_accent_color',
+    ];
+    $logo = $this->config(self::CONFIG)->get('pdf_logo');
+    $form['pdf']['pdf_logo'] = [
+      '#type' => 'managed_file',
+      '#title' => $this->t('Logo'),
+      '#description' => $this->t('JPEG or PNG image without transparency, 1 MB at most. Shown at the top left of the receipt.'),
+      '#upload_location' => 'public://webform_handoff',
+      '#upload_validators' => [
+        'FileExtension' => ['extensions' => 'png jpg jpeg'],
+        'FileSizeLimit' => ['fileLimit' => 1048576],
+      ],
+      '#default_value' => is_numeric($logo) && (int) $logo > 0 ? [(int) $logo] : [],
+    ];
+    $form['pdf']['pdf_logo_width'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Logo width'),
+      '#min' => 10,
+      '#max' => 100,
+      '#field_suffix' => $this->t('mm'),
+      '#config_target' => self::CONFIG . ':pdf_logo_width',
+    ];
+    $markers = $this->t('Available placeholders: @placeholders.', ['@placeholders' => '[site], [reference], [date]']);
+    $form['pdf']['pdf_header'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Header'),
+      '#description' => $this->t('Shown next to the logo. The first line is bold. @placeholders', ['@placeholders' => $markers]),
+      '#rows' => 3,
+      '#config_target' => self::CONFIG . ':pdf_header',
+    ];
+    $form['pdf']['pdf_footer'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Footer'),
+      '#description' => $this->t('Shown at the bottom of every page. @placeholders', ['@placeholders' => $markers]),
+      '#rows' => 2,
+      '#config_target' => self::CONFIG . ':pdf_footer',
+    ];
+
     return parent::buildForm($form, $form_state);
   }
 
@@ -212,6 +297,23 @@ final class SettingsForm extends ConfigFormBase {
       $form_state->setErrorByName('retention_days', $this->t('The retention period must be a whole number of days, 0 or more.'));
     }
 
+    $color = $form_state->getValue('pdf_accent_color');
+    if (!is_string($color) || FailureReceipt::parseColor($color) === NULL) {
+      $form_state->setErrorByName('pdf_accent_color', $this->t('The accent colour must be written as #RRGGBB.'));
+    }
+
+    $logo = $this->logoFile($form_state->getValue('pdf_logo'));
+    if ($logo !== NULL) {
+      $uri = $logo->getFileUri();
+      $content = is_string($uri) && is_file($uri) ? file_get_contents($uri) : FALSE;
+      try {
+        PdfImage::fromString(is_string($content) ? $content : '');
+      }
+      catch (\InvalidArgumentException) {
+        $form_state->setErrorByName('pdf_logo', $this->t('The logo must be a JPEG image, or a PNG image without transparency, palette or interlacing.'));
+      }
+    }
+
     foreach ($this->splitRecipients($form_state->getValue('alert_recipients')) as $recipient) {
       if (!$this->emailValidator->isValid($recipient)) {
         $form_state->setErrorByName('alert_recipients', $this->t('%recipient is not a valid email address.', ['%recipient' => $recipient]));
@@ -231,7 +333,38 @@ final class SettingsForm extends ConfigFormBase {
     $contact = $form_state->getValue('contact_details');
     $this->state->set(HandoffHooks::STATE_CONTACT, is_string($contact) ? trim($contact) : '');
     $this->state->set(AlertSender::STATE_RECIPIENTS, implode(', ', $this->splitRecipients($form_state->getValue('alert_recipients'))));
+    $this->saveLogo($this->logoFile($form_state->getValue('pdf_logo')));
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Returns the logo file chosen in the form, or NULL.
+   */
+  private function logoFile(mixed $value): ?FileInterface {
+    $file_id = is_array($value) ? reset($value) : $value;
+    if (!is_numeric($file_id) || (int) $file_id <= 0) {
+      return NULL;
+    }
+    $file = $this->entityTypeManager->getStorage('file')->load((int) $file_id);
+    return $file instanceof FileInterface ? $file : NULL;
+  }
+
+  /**
+   * Makes the new logo permanent and releases the previous one.
+   */
+  private function saveLogo(?FileInterface $logo): void {
+    $config = $this->config(self::CONFIG);
+    $previous = $this->logoFile($config->get('pdf_logo'));
+    $new_id = $logo === NULL ? 0 : (int) $logo->id();
+    if ($previous !== NULL && (int) $previous->id() !== $new_id) {
+      $this->fileUsage->delete($previous, 'webform_handoff', 'webform_handoff_settings', 'logo');
+    }
+    if ($logo !== NULL && ($previous === NULL || (int) $previous->id() !== $new_id)) {
+      $logo->setPermanent();
+      $logo->save();
+      $this->fileUsage->add($logo, 'webform_handoff', 'webform_handoff_settings', 'logo');
+    }
+    $config->set('pdf_logo', $new_id)->save();
   }
 
   /**
