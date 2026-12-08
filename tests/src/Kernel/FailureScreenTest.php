@@ -72,7 +72,9 @@ final class FailureScreenTest extends KernelTestBase {
     self::assertStringNotContainsString('Thank you', $markup);
 
     // The PDF receipt contains the reference.
-    $pdf = base64_decode((string) ($variables['message']['#pdf'] ?? ''), TRUE);
+    $encoded = $variables['message']['#pdf'] ?? NULL;
+    self::assertIsString($encoded);
+    $pdf = base64_decode($encoded, TRUE);
     self::assertIsString($pdf);
     self::assertStringStartsWith('%PDF-1.4', $pdf);
     self::assertStringContainsString('(' . $reference . ')', $pdf);

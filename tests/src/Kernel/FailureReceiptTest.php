@@ -61,7 +61,7 @@ final class FailureReceiptTest extends KernelTestBase {
    */
   public function testSettings(): void {
     $uri = 'public://logo.png';
-    file_put_contents($uri, base64_decode(PdfFixtures::PNG_RGB));
+    file_put_contents($uri, PdfFixtures::decode(PdfFixtures::PNG_RGB));
     $logo = File::create(['uri' => $uri, 'filename' => 'logo.png', 'status' => 1]);
     $logo->save();
     $this->config('webform_handoff.settings')

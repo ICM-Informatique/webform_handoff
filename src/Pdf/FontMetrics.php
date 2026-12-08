@@ -64,8 +64,7 @@ final class FontMetrics {
    * Characters that the encoding cannot represent become a question mark.
    */
   public static function encode(string $text): string {
-    $converted = mb_convert_encoding($text, 'Windows-1252', 'UTF-8');
-    return is_string($converted) ? $converted : '';
+    return mb_convert_encoding($text, 'Windows-1252', 'UTF-8');
   }
 
   /**
@@ -107,7 +106,8 @@ final class FontMetrics {
    */
   public static function wrap(string $text, bool $bold, float $size, float $max_width): array {
     $lines = [];
-    foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $paragraph) {
+    $paragraphs = preg_split('/\r\n|\r|\n/', $text);
+    foreach ($paragraphs === FALSE ? [] : $paragraphs as $paragraph) {
       $line = '';
       foreach (explode(' ', $paragraph) as $word) {
         $candidate = $line === '' ? $word : $line . ' ' . $word;

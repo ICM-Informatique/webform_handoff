@@ -26,7 +26,7 @@ final class PdfWriterTest extends UnitTestCase {
     $writer->text(56, 80, FontMetrics::encode('Reference (test) été'), TRUE, 14, [0, 0, 0]);
     $writer->line(56, 90, 539, 90, [31, 92, 153], 1);
     $writer->rectangle(56, 100, 200, 40, [230, 240, 250], [31, 92, 153]);
-    $image = PdfImage::fromString((string) base64_decode(PdfFixtures::PNG_RGB));
+    $image = PdfImage::fromString(PdfFixtures::decode(PdfFixtures::PNG_RGB));
     $writer->image($image, 56, 150, 40, 20);
     $writer->image($image, 120, 150, 40, 20);
     $writer->addPage();

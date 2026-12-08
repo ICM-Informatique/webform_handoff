@@ -81,7 +81,7 @@ final class SettingsFormTest extends KernelTestBase {
    * Tests the settings of the PDF receipt, logo included.
    */
   public function testPdfSettings(): void {
-    $logo = $this->createImage('logo.png', base64_decode(PdfFixtures::PNG_RGB));
+    $logo = $this->createImage('logo.png', PdfFixtures::decode(PdfFixtures::PNG_RGB));
     $form_state = $this->submit([
       'pdf_page_size' => 'letter',
       'pdf_accent_color' => '#336699',
@@ -98,7 +98,7 @@ final class SettingsFormTest extends KernelTestBase {
     self::assertNotEmpty(\Drupal::service('file.usage')->listUsage($logo)['webform_handoff'] ?? []);
 
     // An image with transparency is refused.
-    $transparent = $this->createImage('transparent.png', base64_decode(PdfFixtures::PNG_RGBA));
+    $transparent = $this->createImage('transparent.png', PdfFixtures::decode(PdfFixtures::PNG_RGBA));
     $form_state = $this->submit(['pdf_logo' => [$transparent->id()]]);
     self::assertArrayHasKey('pdf_logo', $form_state->getErrors());
   }

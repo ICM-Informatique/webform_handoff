@@ -20,15 +20,15 @@ final class PdfImageTest extends UnitTestCase {
    * Tests the supported images.
    */
   public function testSupportedImages(): void {
-    $png = PdfImage::fromString((string) base64_decode(PdfFixtures::PNG_RGB));
+    $png = PdfImage::fromString(PdfFixtures::decode(PdfFixtures::PNG_RGB));
     self::assertSame([4, 2, 'DeviceRGB', 'FlateDecode'], [$png->width, $png->height, $png->colorSpace, $png->filter]);
     self::assertStringContainsString('/Colors 3', $png->decodeParameters);
     self::assertStringContainsString('/Columns 4', $png->decodeParameters);
 
-    $grey = PdfImage::fromString((string) base64_decode(PdfFixtures::PNG_GREY));
+    $grey = PdfImage::fromString(PdfFixtures::decode(PdfFixtures::PNG_GREY));
     self::assertSame([3, 3, 'DeviceGray'], [$grey->width, $grey->height, $grey->colorSpace]);
 
-    $jpeg = PdfImage::fromString((string) base64_decode(PdfFixtures::JPEG));
+    $jpeg = PdfImage::fromString(PdfFixtures::decode(PdfFixtures::JPEG));
     self::assertSame([5, 3, 'DeviceRGB', 'DCTDecode'], [$jpeg->width, $jpeg->height, $jpeg->colorSpace, $jpeg->filter]);
     self::assertSame('', $jpeg->decodeParameters);
   }
@@ -38,7 +38,7 @@ final class PdfImageTest extends UnitTestCase {
    */
   public function testTransparentPng(): void {
     $this->expectException(\InvalidArgumentException::class);
-    PdfImage::fromString((string) base64_decode(PdfFixtures::PNG_RGBA));
+    PdfImage::fromString(PdfFixtures::decode(PdfFixtures::PNG_RGBA));
   }
 
   /**
@@ -54,7 +54,7 @@ final class PdfImageTest extends UnitTestCase {
    */
   public function testTruncatedImage(): void {
     $this->expectException(\InvalidArgumentException::class);
-    PdfImage::fromString(substr((string) base64_decode(PdfFixtures::PNG_RGB), 0, 40));
+    PdfImage::fromString(substr(PdfFixtures::decode(PdfFixtures::PNG_RGB), 0, 40));
   }
 
 }

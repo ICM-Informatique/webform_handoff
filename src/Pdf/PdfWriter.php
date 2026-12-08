@@ -14,11 +14,16 @@ namespace Drupal\webform_handoff\Pdf;
 final class PdfWriter {
 
   /**
-   * The content of each page.
+   * The content of the finished pages.
    *
    * @var list<string>
    */
   private array $pages = [];
+
+  /**
+   * The content of the current page.
+   */
+  private string $currentPage = '';
 
   /**
    * The images, keyed by their resource name.
@@ -38,15 +43,14 @@ final class PdfWriter {
   public function __construct(
     public readonly float $width,
     public readonly float $height,
-  ) {
-    $this->addPage();
-  }
+  ) {}
 
   /**
    * Starts a new page.
    */
   public function addPage(): void {
-    $this->pages[] = '';
+    $this->pages[] = $this->currentPage;
+    $this->currentPage = '';
   }
 
   /**
@@ -212,7 +216,7 @@ final class PdfWriter {
     }
     $resources = '<< /Font << /F1 3 0 R /F2 4 0 R >>' . ($image_references === '' ? '' : ' /XObject <<' . $image_references . ' >>') . ' >>';
     $kids = [];
-    foreach ($this->pages as $content) {
+    foreach ([...$this->pages, $this->currentPage] as $content) {
       $kids[] = $number . ' 0 R';
       $objects[$number] = sprintf(
         '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources %s /Contents %d 0 R >>',
@@ -253,7 +257,7 @@ final class PdfWriter {
    * Adds operations to the current page.
    */
   private function append(string $operations): void {
-    $this->pages[count($this->pages) - 1] .= $operations;
+    $this->currentPage .= $operations;
   }
 
   /**
@@ -278,8 +282,7 @@ final class PdfWriter {
    * Encodes a text string of the document information in UTF-16.
    */
   private static function textString(string $text): string {
-    $utf16 = mb_convert_encoding($text, 'UTF-16BE', 'UTF-8');
-    return '<FEFF' . strtoupper(bin2hex(is_string($utf16) ? $utf16 : '')) . '>';
+    return '<FEFF' . strtoupper(bin2hex(mb_convert_encoding($text, 'UTF-16BE', 'UTF-8'))) . '>';
   }
 
 }

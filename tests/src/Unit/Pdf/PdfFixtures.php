@@ -50,4 +50,15 @@ final class PdfFixtures {
     . '1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDAooorgPrT'
     . '/9k=';
 
+  /**
+   * Decodes a fixture.
+   */
+  public static function decode(string $data): string {
+    $decoded = base64_decode($data, TRUE);
+    if ($decoded === FALSE) {
+      throw new \LogicException('Invalid fixture.');
+    }
+    return $decoded;
+  }
+
 }
