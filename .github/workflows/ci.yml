@@ -48,7 +48,7 @@ jobs:
           cd drupal
           composer config repositories.webform_handoff '{"type": "path", "url": "../module", "options": {"symlink": false, "versions": {"drupal/webform_handoff": "1.0.x-dev"}}}'
           composer require --no-update --no-interaction drupal/webform_handoff:1.0.x-dev
-          composer require --dev --no-update --no-interaction drupal/core-dev:^11.4 phpstan/phpstan-strict-rules:^2 phpstan/phpstan-deprecation-rules:^2
+          composer require --dev --no-update --no-interaction drupal/core-dev:^11.4 drush/drush:^13 phpstan/phpstan-strict-rules:^2 phpstan/phpstan-deprecation-rules:^2
           composer update --no-interaction --no-progress
 
       - name: Coding standards (phpcs)

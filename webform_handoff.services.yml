@@ -63,3 +63,9 @@ services:
       - '@entity_type.manager'
       - '@logger.channel.webform_handoff'
   Drupal\webform_handoff\FailureNotice: '@webform_handoff.failure_notice'
+
+  webform_handoff.exporter:
+    class: Drupal\webform_handoff\HandoffExporter
+    arguments:
+      - '@entity_type.manager'
+  Drupal\webform_handoff\HandoffExporter: '@webform_handoff.exporter'

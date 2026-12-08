@@ -25,5 +25,8 @@
         "php": ">=8.3",
         "drupal/core": "^11.4",
         "drupal/webform": "^6.3"
+    },
+    "suggest": {
+        "drush/drush": "Provides the webform-handoff:export command."
     }
 }
