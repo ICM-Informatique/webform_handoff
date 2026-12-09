@@ -118,6 +118,9 @@ final class HandoffFinalizer implements DestructableInterface {
       $visitor_failure_email = $this->mailer->sendVisitorFailure($acknowledgement, $state->reference)
         ? SubmissionState::STATUS_SENT
         : SubmissionState::STATUS_FAILED;
+      if ($visitor_failure_email === SubmissionState::STATUS_FAILED) {
+        $this->logger->error('The failure email to the visitor of the submission @reference was not sent.', ['@reference' => $state->reference]);
+      }
     }
 
     // The held emails have been dispatched: the files are no longer needed.
