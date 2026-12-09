@@ -1,0 +1,759 @@
+# French translation of Webform Handoff.
+# This file is distributed under the same license as the Webform Handoff module.
+msgid ""
+msgstr ""
+"Project-Id-Version: Webform Handoff\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n>1);\n"
+
+#: src/HandoffListBuilder.php
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+#: src/Form/SettingsForm.php
+msgid "Reference"
+msgstr "Référence"
+
+#: src/HandoffListBuilder.php
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Webform"
+msgstr "Webform"
+
+#: src/HandoffListBuilder.php
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Submitted"
+msgstr "Soumis le"
+
+#: src/HandoffListBuilder.php
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Recipient email"
+msgstr "Courriel au destinataire"
+
+#: src/HandoffListBuilder.php
+msgid "Acknowledgement"
+msgstr "Accusé de réception"
+
+#: src/HandoffListBuilder.php
+msgid "Alert"
+msgstr "Alerte"
+
+#: src/HandoffListBuilder.php
+msgid "Files"
+msgstr "Fichiers"
+
+#: src/HandoffListBuilder.php
+msgid "@count (@deleted deleted)"
+msgstr "@count (supprimés : @deleted)"
+
+#: src/HandoffListBuilder.php
+msgid "Export as @format"
+msgstr "Exporter en @format"
+
+#: src/HandoffListBuilder.php
+msgid "Submissions: @count"
+msgstr "Soumissions : @count"
+
+#: src/HandoffListBuilder.php
+msgid "Recipient email sent: @count"
+msgstr "Courriels au destinataire envoyés : @count"
+
+#: src/HandoffListBuilder.php
+msgid "Recipient email not sent: @count"
+msgstr "Courriels au destinataire non envoyés : @count"
+
+#: src/HandoffListBuilder.php
+msgid "Last @days days"
+msgstr "@days derniers jours"
+
+#: src/HandoffListBuilder.php
+msgid "Warning message"
+msgstr "Message d'avertissement"
+
+#: src/HandoffListBuilder.php
+msgid "1 alert to the site owner is waiting to be sent. It is retried by cron."
+msgid_plural "@count alerts to the site owner are waiting to be sent. They are retried by cron."
+msgstr[0] "@count alerte au propriétaire du site attend d'être envoyée. Elle est réessayée par le cron."
+msgstr[1] "@count alertes au propriétaire du site attendent d'être envoyées. Elles sont réessayées par le cron."
+
+#: src/FailureNotice.php
+msgid "The PDF receipt of the submission @reference could not be built."
+msgstr "Le reçu PDF de la soumission @reference n'a pas pu être créé."
+
+#: src/FailureNotice.php
+msgid "The display of the failure screen of the submission @reference could not be recorded."
+msgstr "L'affichage de l'écran d'échec de la soumission @reference n'a pas pu être enregistré."
+
+#: src/AlertSender.php
+msgid "The alert for the submission @reference could not be sent: no alert recipient is configured."
+msgstr "L'alerte de la soumission @reference n'a pas pu être envoyée : aucun destinataire d'alerte n'est configuré."
+
+#: src/AlertSender.php
+msgid "The alert for the submission @reference could not be sent; it will be retried."
+msgstr "L'alerte de la soumission @reference n'a pas pu être envoyée ; elle sera réessayée."
+
+#: src/AlertSender.php
+msgid "The alert for the submission @reference was sent."
+msgstr "L'alerte de la soumission @reference a été envoyée."
+
+#: src/UploadedFileCleaner.php
+msgid "An uploaded file of the submission @reference could not be deleted."
+msgstr "Un fichier téléversé de la soumission @reference n'a pas pu être supprimé."
+
+#: src/FailureReceipt.php
+msgid "Reference @reference"
+msgstr "Référence @reference"
+
+#: src/FailureReceipt.php
+#: templates/webform-handoff-failure.html.twig
+msgid "Date of the attempt: @date"
+msgstr "Date de la tentative : @date"
+
+#: src/FailureReceipt.php
+msgid "Contact"
+msgstr "Contact"
+
+#: src/FailureReceipt.php
+#: templates/webform-handoff-failure.html.twig
+msgid "Your reference:"
+msgstr "Votre référence :"
+
+#: src/HandoffFinalizer.php
+msgid "The failure email to the visitor of the submission @reference was not sent."
+msgstr "Le courriel d'échec au visiteur de la soumission @reference n'a pas été envoyé."
+
+#: src/HandoffFinalizer.php
+msgid "The handoff record of the submission @reference could not be saved."
+msgstr "La fiche de suivi de la soumission @reference n'a pas pu être enregistrée."
+
+#: src/HandoffFinalizer.php
+msgid "The recipient email of the submission @reference was not sent."
+msgstr "Le courriel au destinataire de la soumission @reference n'a pas été envoyé."
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Acknowledgement email"
+msgstr "Courriel d'accusé de réception"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+#: src/Form/SettingsForm.php
+msgid "Failure email to the visitor"
+msgstr "Courriel d'échec au visiteur"
+
+#: src/Controller/HandoffRecordController.php
+msgid "Failure screen shown to the visitor"
+msgstr "Écran d'échec affiché au visiteur"
+
+#: src/Controller/HandoffRecordController.php
+msgid "Yes"
+msgstr "Oui"
+
+#: src/Controller/HandoffRecordController.php
+msgid "No"
+msgstr "Non"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+#: src/Form/SettingsForm.php
+msgid "Alert to the site owner"
+msgstr "Alerte au propriétaire du site"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Alert attempts"
+msgstr "Tentatives d'alerte"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Last alert attempt"
+msgstr "Dernière tentative d'alerte"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Alert sent"
+msgstr "Alerte envoyée"
+
+#: src/Controller/HandoffRecordController.php
+#: src/Entity/Handoff.php
+msgid "Uploaded files"
+msgstr "Fichiers téléversés"
+
+#: src/Controller/HandoffRecordController.php
+msgid "Type"
+msgstr "Type"
+
+#: src/Controller/HandoffRecordController.php
+msgid "Size"
+msgstr "Taille"
+
+#: src/Controller/HandoffRecordController.php
+msgid "Deleted"
+msgstr "Supprimé"
+
+#: src/Controller/HandoffRecordController.php
+msgid "No file was uploaded."
+msgstr "Aucun fichier n'a été téléversé."
+
+#: src/Controller/HandoffRecordController.php
+msgid "This record contains no personal data: no field values, no email addresses and no file names."
+msgstr "Cette fiche ne contient aucune donnée personnelle : ni valeur de champ, ni adresse électronique, ni nom de fichier."
+
+#: src/Entity/Handoff.php
+msgid "Handoff record"
+msgstr "Fiche de suivi"
+
+#: src/Entity/Handoff.php
+msgid "Handoff records"
+msgstr "Fiches de suivi"
+
+#: src/Entity/Handoff.php
+msgid "handoff record"
+msgstr "fiche de suivi"
+
+#: src/Entity/Handoff.php
+msgid "handoff records"
+msgstr "fiches de suivi"
+
+#: src/Entity/Handoff.php
+msgid "The machine name of the webform."
+msgstr "Le nom machine du formulaire."
+
+#: src/Entity/Handoff.php
+msgid "Failure notice shown to the visitor"
+msgstr "Avis d'échec affiché au visiteur"
+
+#: src/Entity/Handoff.php
+msgid "JSON list with, for each uploaded file, its MIME type, its size in bytes and whether it was deleted. Never the file name."
+msgstr "Liste JSON indiquant, pour chaque fichier téléversé, son type MIME, sa taille en octets et s'il a été supprimé. Jamais le nom du fichier."
+
+#: src/Entity/Handoff.php
+msgid "Sent"
+msgstr "Envoyé"
+
+#: src/Entity/Handoff.php
+msgid "Failed"
+msgstr "Échec"
+
+#: src/Entity/Handoff.php
+msgid "Not sent"
+msgstr "Non envoyé"
+
+#: src/Entity/Handoff.php
+msgid "Cancelled"
+msgstr "Annulé"
+
+#: src/Entity/Handoff.php
+msgid "Not configured"
+msgstr "Non configuré"
+
+#: src/Entity/Handoff.php
+msgid "Not applicable"
+msgstr "Sans objet"
+
+#: src/Entity/Handoff.php
+msgid "Pending"
+msgstr "En attente"
+
+#: src/Hook/HandoffHooks.php
+msgid "Handoff reference"
+msgstr "Référence de suivi"
+
+#: src/Hook/HandoffHooks.php
+msgid "The reference given to the submission by the Webform Handoff handler, for example WH-7KQ4-M2XP."
+msgstr "La référence attribuée à la soumission par le gestionnaire Webform Handoff, par exemple WH-7KQ4-M2XP."
+
+#: src/Hook/HandoffHooks.php
+msgctxt "Webform Handoff alert"
+msgid "sent"
+msgstr "envoyé"
+
+#: src/Hook/HandoffHooks.php
+msgctxt "Webform Handoff alert"
+msgid "delivered"
+msgstr "remis"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Recipient email: @handler"
+msgstr "Courriel au destinataire : @handler"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "not set"
+msgstr "non défini"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Acknowledgement email: @handler"
+msgstr "Courriel d'accusé de réception : @handler"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "none"
+msgstr "aucun"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Warning: this handler requires an inline confirmation."
+msgstr "Attention : ce gestionnaire nécessite une confirmation intégrée à la page."
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Email handler that sends to the recipient"
+msgstr "Gestionnaire de courriel qui envoie au destinataire"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "The email whose delivery is tracked. If it cannot be sent, the visitor is informed and an alert is sent."
+msgstr "Le courriel dont l'envoi est suivi. S'il ne peut pas être envoyé, le visiteur en est informé et une alerte est envoyée."
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "- Select -"
+msgstr "- Sélectionner -"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Email handler that sends the acknowledgement"
+msgstr "Gestionnaire de courriel qui envoie l'accusé de réception"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Optional. Sent only when the recipient email was sent; otherwise the visitor receives a failure email instead."
+msgstr "Facultatif. Envoyé seulement si le courriel au destinataire a été envoyé ; sinon, le visiteur reçoit un courriel d'échec à la place."
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "- None -"
+msgstr "- Aucun -"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Failure display"
+msgstr "Affichage de l'échec"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "In the inline confirmation"
+msgstr "Dans la confirmation intégrée à la page"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "The acknowledgement must be sent by another email handler than the recipient email."
+msgstr "L'accusé de réception doit être envoyé par un autre gestionnaire de courriel que le courriel au destinataire."
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "This handler requires an inline confirmation. Change the confirmation type of the form first."
+msgstr "Ce gestionnaire nécessite une confirmation intégrée à la page. Modifiez d'abord le type de confirmation du formulaire."
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Handoff"
+msgstr "Suivi des envois"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Notification"
+msgstr "Notification"
+
+#: src/Plugin/WebformHandler/HandoffWebformHandler.php
+msgid "Gives each submission a unique reference, tracks whether its emails were actually sent and deletes uploaded files once sent, without storing personal data."
+msgstr "Attribue une référence unique à chaque soumission, vérifie que ses courriels ont réellement été envoyés et supprime les fichiers téléversés une fois envoyés, sans enregistrer de données personnelles."
+
+#: src/Form/SettingsForm.php
+msgid "Available placeholders: @placeholders."
+msgstr "Champs de remplacement disponibles : @placeholders."
+
+#: src/Form/SettingsForm.php
+msgid "References and records"
+msgstr "Références et fiches"
+
+#: src/Form/SettingsForm.php
+msgid "Reference prefix"
+msgstr "Préfixe des références"
+
+#: src/Form/SettingsForm.php
+msgid "One to eight uppercase letters or digits, for example WH. References look like WH-7K3M-Q9TD."
+msgstr "Une à huit lettres majuscules ou chiffres, par exemple WH. Les références ont la forme WH-7K3M-Q9TD."
+
+#: src/Form/SettingsForm.php
+msgid "Retention period of the records"
+msgstr "Durée de conservation des fiches"
+
+#: src/Form/SettingsForm.php
+msgid "Number of days after which the delivery records are deleted by cron. 0 keeps them forever."
+msgstr "Nombre de jours après lequel le cron supprime les fiches de suivi. 0 les conserve indéfiniment."
+
+#: src/Form/SettingsForm.php
+msgid "days"
+msgstr "jours"
+
+#: src/Form/SettingsForm.php
+msgid "Contact and alert"
+msgstr "Contact et alerte"
+
+#: src/Form/SettingsForm.php
+msgid "Contact details shown to the visitor on failure"
+msgstr "Coordonnées affichées au visiteur en cas d'échec"
+
+#: src/Form/SettingsForm.php
+msgid "For example a phone number and the opening hours. Shown on the failure screen and in the failure email."
+msgstr "Par exemple un numéro de téléphone et les heures d'ouverture. Affichées sur l'écran d'échec et dans le courriel d'échec."
+
+#: src/Form/SettingsForm.php
+msgid "Alert recipients"
+msgstr "Destinataires de l'alerte"
+
+#: src/Form/SettingsForm.php
+msgid "Email addresses that receive the alert when a submission could not be transmitted, separated by commas. The alert contains no personal data."
+msgstr "Adresses électroniques qui reçoivent l'alerte lorsqu'une soumission n'a pas pu être transmise, séparées par des virgules. L'alerte ne contient aucune donnée personnelle."
+
+#: src/Form/SettingsForm.php
+msgid "Failure screen"
+msgstr "Écran d'échec"
+
+#: src/Form/SettingsForm.php
+msgid "Title"
+msgstr "Titre"
+
+#: src/Form/SettingsForm.php
+msgid "Message"
+msgstr "Message"
+
+#: src/Form/SettingsForm.php
+msgid "Plain text. The reference and the contact details are shown with it."
+msgstr "Texte brut. La référence et les coordonnées sont affichées avec lui."
+
+#: src/Form/SettingsForm.php
+msgid "Subject"
+msgstr "Objet"
+
+#: src/Form/SettingsForm.php
+msgid "Body"
+msgstr "Corps"
+
+#: src/Form/SettingsForm.php
+msgid "Do not add personal data: the alert is sent to the site owner. @placeholders"
+msgstr "N'ajoutez aucune donnée personnelle : l'alerte est envoyée au propriétaire du site. @placeholders"
+
+#: src/Form/SettingsForm.php
+msgid "Left"
+msgstr "Gauche"
+
+#: src/Form/SettingsForm.php
+msgid "Centre"
+msgstr "Centre"
+
+#: src/Form/SettingsForm.php
+msgid "Right"
+msgstr "Droite"
+
+#: src/Form/SettingsForm.php
+msgid "PDF receipt"
+msgstr "Reçu PDF"
+
+#: src/Form/SettingsForm.php
+msgid "The visitor can save the failure screen as a PDF receipt. It contains the reference, the date of the attempt, the failure texts and the contact details, and no personal data."
+msgstr "Le visiteur peut enregistrer l'écran d'échec sous forme de reçu PDF. Celui-ci contient la référence, la date de la tentative, les textes d'échec et les coordonnées, mais aucune donnée personnelle."
+
+#: src/Form/SettingsForm.php
+msgid "Page"
+msgstr "Page"
+
+#: src/Form/SettingsForm.php
+msgid "Page size"
+msgstr "Format de page"
+
+#: src/Form/SettingsForm.php
+msgid "A4"
+msgstr "A4"
+
+#: src/Form/SettingsForm.php
+msgid "Letter"
+msgstr "Lettre US"
+
+#: src/Form/SettingsForm.php
+msgid "Margins"
+msgstr "Marges"
+
+#: src/Form/SettingsForm.php
+msgid "mm"
+msgstr "mm"
+
+#: src/Form/SettingsForm.php
+msgid "Font size"
+msgstr "Taille du texte"
+
+#: src/Form/SettingsForm.php
+msgid "pt"
+msgstr "pt"
+
+#: src/Form/SettingsForm.php
+msgid "Accent colour"
+msgstr "Couleur d'accent"
+
+#: src/Form/SettingsForm.php
+msgid "Used for the title, the frame of the reference and the lines."
+msgstr "Utilisée pour le titre, le cadre de la référence et les traits."
+
+#: src/Form/SettingsForm.php
+msgid "Font"
+msgstr "Police"
+
+#: src/Form/SettingsForm.php
+msgid "Optional TrueType font, for example the font of the theme, in a TTF or WOFF file of 1 MB at most. Its license must allow embedding in documents. WOFF2 files and OpenType fonts with PostScript outlines are not supported. Without a font, Helvetica is used."
+msgstr "Police TrueType facultative, par exemple celle du thème, dans un fichier TTF ou WOFF de 1 Mo au plus. Sa licence doit autoriser l'intégration dans des documents. Les fichiers WOFF2 et les polices OpenType à contours PostScript ne sont pas pris en charge. Sans police, Helvetica est utilisée."
+
+#: src/Form/SettingsForm.php
+msgid "Bold font"
+msgstr "Police grasse"
+
+#: src/Form/SettingsForm.php
+msgid "Used for the title, the headings and the reference, with the font above. Without a bold font, the font above is used for them."
+msgstr "Utilisée pour le titre, les intertitres et la référence, avec la police ci-dessus. Sans police grasse, la police ci-dessus est utilisée pour ces éléments."
+
+#: src/Form/SettingsForm.php
+msgid "Background"
+msgstr "Fond de page"
+
+#: src/Form/SettingsForm.php
+msgid "Optional letterhead drawn on the whole page, for example a scan of the printed letterhead. JPEG, or PNG without transparency, 3 MB at most, with the proportions of the page."
+msgstr "Papier à en-tête facultatif dessiné sur toute la page, par exemple le scan du papier à en-tête imprimé. JPEG, ou PNG sans transparence, 3 Mo au plus, aux proportions de la page."
+
+#: src/Form/SettingsForm.php
+msgid "Top of the content"
+msgstr "Haut du contenu"
+
+#: src/Form/SettingsForm.php
+msgid "Distance from the top of the page to the content, to leave room for the background. 0 places the content below the header."
+msgstr "Distance entre le haut de la page et le contenu, pour laisser la place au fond de page. 0 place le contenu sous l'en-tête."
+
+#: src/Form/SettingsForm.php
+msgid "Bottom of the content"
+msgstr "Bas du contenu"
+
+#: src/Form/SettingsForm.php
+msgid "Distance from the bottom of the page to the end of the content. 0 stops the content above the footer."
+msgstr "Distance entre le bas de la page et la fin du contenu. 0 arrête le contenu au-dessus du pied de page."
+
+#: src/Form/SettingsForm.php
+msgid "Header"
+msgstr "En-tête"
+
+#: src/Form/SettingsForm.php
+msgid "Footer"
+msgstr "Pied de page"
+
+#: src/Form/SettingsForm.php
+msgid "Shown at the top of the first page, in three zones. @placeholders"
+msgstr "Affiché en haut de la première page, en trois zones. @placeholders"
+
+#: src/Form/SettingsForm.php
+msgid "Shown at the bottom of every page, in three zones. @placeholders"
+msgstr "Affiché en bas de chaque page, en trois zones. @placeholders"
+
+#: src/Form/SettingsForm.php
+msgid "@zone zone"
+msgstr "Zone : @zone"
+
+#: src/Form/SettingsForm.php
+msgid "Logo"
+msgstr "Logo"
+
+#: src/Form/SettingsForm.php
+msgid "JPEG, or PNG without transparency, 1 MB at most. Shown above the text of its zone."
+msgstr "JPEG, ou PNG sans transparence, 1 Mo au plus. Affiché au-dessus du texte de sa zone."
+
+#: src/Form/SettingsForm.php
+msgid "Zone of the logo"
+msgstr "Zone du logo"
+
+#: src/Form/SettingsForm.php
+msgid "Logo width"
+msgstr "Largeur du logo"
+
+#: src/Form/SettingsForm.php
+msgid "Line below the header"
+msgstr "Trait sous l'en-tête"
+
+#: src/Form/SettingsForm.php
+msgid "Line above the footer"
+msgstr "Trait au-dessus du pied de page"
+
+#: src/Form/SettingsForm.php
+msgid "Date of the attempt"
+msgstr "Date de la tentative"
+
+#: src/Form/SettingsForm.php
+msgid "Contact details"
+msgstr "Coordonnées"
+
+#: src/Form/SettingsForm.php
+msgid "Note"
+msgstr "Note"
+
+#: src/Form/SettingsForm.php
+msgid "Drag the blocks to change their order. The title and the message are the texts of the failure screen."
+msgstr "Faites glisser les blocs pour changer leur ordre. Le titre et le message sont les textes de l'écran d'échec."
+
+#: src/Form/SettingsForm.php
+msgid "Block"
+msgstr "Bloc"
+
+#: src/Form/SettingsForm.php
+msgid "Shown"
+msgstr "Affiché"
+
+#: src/Form/SettingsForm.php
+msgid "Alignment"
+msgstr "Alignement"
+
+#: src/Form/SettingsForm.php
+msgid "Weight"
+msgstr "Poids"
+
+#: src/Form/SettingsForm.php
+msgid "Show the block @block"
+msgstr "Afficher le bloc @block"
+
+#: src/Form/SettingsForm.php
+msgid "Alignment of the block @block"
+msgstr "Alignement du bloc @block"
+
+#: src/Form/SettingsForm.php
+msgid "Weight of the block @block"
+msgstr "Poids du bloc @block"
+
+#: src/Form/SettingsForm.php
+msgid "Text of the note block"
+msgstr "Texte du bloc Note"
+
+#: src/Form/SettingsForm.php
+msgid "For example the hours of the counter, or what to do with the receipt. @placeholders"
+msgstr "Par exemple les heures du guichet, ou ce qu'il faut faire du reçu. @placeholders"
+
+#: src/Form/SettingsForm.php
+msgid "Preview the PDF receipt"
+msgstr "Aperçu du reçu PDF"
+
+#: src/Form/SettingsForm.php
+msgid "The preview uses the saved settings and a fictitious reference: save the settings before opening it."
+msgstr "L'aperçu utilise les réglages enregistrés et une référence fictive : enregistrez les réglages avant de l'ouvrir."
+
+#: src/Form/SettingsForm.php
+msgid "The prefix must contain one to eight uppercase letters or digits."
+msgstr "Le préfixe doit contenir une à huit lettres majuscules ou chiffres."
+
+#: src/Form/SettingsForm.php
+msgid "The retention period must be a whole number of days, 0 or more."
+msgstr "La durée de conservation doit être un nombre entier de jours, égal ou supérieur à 0."
+
+#: src/Form/SettingsForm.php
+msgid "The accent colour must be written as #RRGGBB."
+msgstr "La couleur d'accent doit être écrite sous la forme #RRGGBB."
+
+#: src/Form/SettingsForm.php
+msgid "The image must be a JPEG image, or a PNG image without transparency, palette or interlacing."
+msgstr "L'image doit être une image JPEG, ou une image PNG sans transparence, sans palette et non entrelacée."
+
+#: src/Form/SettingsForm.php
+msgid "The font must be a TrueType font, in a TTF or WOFF file, whose license allows embedding. WOFF2 files and OpenType fonts with PostScript outlines are not supported."
+msgstr "La police doit être une police TrueType, dans un fichier TTF ou WOFF, dont la licence autorise l'intégration. Les fichiers WOFF2 et les polices OpenType à contours PostScript ne sont pas pris en charge."
+
+#: src/Form/SettingsForm.php
+msgid "%recipient is not a valid email address."
+msgstr "%recipient n'est pas une adresse électronique valide."
+
+#: templates/webform-handoff-failure.html.twig
+msgid "Print"
+msgstr "Imprimer"
+
+#: templates/webform-handoff-failure.html.twig
+msgid "Save as PDF"
+msgstr "Enregistrer en PDF"
+
+#: webform_handoff.info.yml
+msgid "Adds a unique reference to webform submissions sent by email, deletes uploaded files once sent and tracks delivery without storing personal data."
+msgstr "Attribue une référence unique aux soumissions de formulaires envoyées par courriel, supprime les fichiers téléversés une fois envoyés et suit les envois sans enregistrer de données personnelles."
+
+#: webform_handoff.routing.yml
+#: webform_handoff.links.menu.yml
+msgid "Webform Handoff"
+msgstr "Webform Handoff"
+
+#: webform_handoff.links.menu.yml
+msgid "Configure the references, the failure texts, the contact details and the alert of Webform Handoff."
+msgstr "Configurer les références, les textes d'échec, les coordonnées et l'alerte de Webform Handoff."
+
+#: webform_handoff.links.menu.yml
+msgid "Delivery records of the webform submissions: references and results, without personal data."
+msgstr "Fiches de suivi des soumissions de formulaires : références et résultats, sans données personnelles."
+
+#: webform_handoff.permissions.yml
+msgid "View handoff records"
+msgstr "Voir les fiches de suivi"
+
+#: webform_handoff.permissions.yml
+msgid "View the delivery records of the submissions: reference, dates and results, without personal data."
+msgstr "Voir les fiches de suivi des soumissions : référence, dates et résultats, sans données personnelles."
+
+#: webform_handoff.permissions.yml
+msgid "Export handoff records"
+msgstr "Exporter les fiches de suivi"
+
+#: webform_handoff.permissions.yml
+msgid "Export the delivery records as CSV or JSON."
+msgstr "Exporter les fiches de suivi au format CSV ou JSON."
+
+#: webform_handoff.permissions.yml
+msgid "Administer Webform Handoff"
+msgstr "Administrer Webform Handoff"
+
+#: webform_handoff.permissions.yml
+msgid "Change the settings of Webform Handoff and delete handoff records."
+msgstr "Modifier les réglages de Webform Handoff et supprimer les fiches de suivi."
+
+#: config/install/webform_handoff.settings.yml
+msgid "Your request could not be transmitted"
+msgstr "Votre demande n'a pas pu être transmise"
+
+#: config/install/webform_handoff.settings.yml
+msgid ""
+"Because of a technical problem, your request could not be transmitted to its recipient. The files you sent have been deleted.\n"
+"\n"
+"Please contact us directly and give the reference above.\n"
+msgstr ""
+"En raison d'un problème technique, votre demande n'a pas pu être transmise à son destinataire. Les fichiers que vous avez envoyés ont été supprimés.\n"
+"\n"
+"Veuillez nous contacter directement en indiquant la référence ci-dessus.\n"
+
+#: config/install/webform_handoff.settings.yml
+msgid "Your request [reference] could not be transmitted"
+msgstr "Votre demande [reference] n'a pas pu être transmise"
+
+#: config/install/webform_handoff.settings.yml
+msgid ""
+"Your request could not be transmitted to its recipient, because of a technical problem.\n"
+"\n"
+"Your reference: [reference]\n"
+"\n"
+"Please contact us directly:\n"
+"[contact]\n"
+"\n"
+"The files you sent have been deleted. This message was sent automatically.\n"
+msgstr ""
+"Votre demande n'a pas pu être transmise à son destinataire, en raison d'un problème technique.\n"
+"\n"
+"Votre référence : [reference]\n"
+"\n"
+"Veuillez nous contacter directement :\n"
+"[contact]\n"
+"\n"
+"Les fichiers que vous avez envoyés ont été supprimés. Ce message a été envoyé automatiquement.\n"
+
+#: config/install/webform_handoff.settings.yml
+msgid "A request could not be transmitted: [reference]"
+msgstr "Une demande n'a pas pu être transmise : [reference]"
+
+#: config/install/webform_handoff.settings.yml
+msgid ""
+"The email of a request sent with the form [webform] on [date] could not be [nature].\n"
+"\n"
+"Reference: [reference]\n"
+"\n"
+"The visitor was informed and given the reference. This alert contains no personal data. The uploaded files have been deleted.\n"
+msgstr ""
+"Le courriel d'une demande envoyée avec le formulaire [webform] le [date] n'a pas pu être [nature].\n"
+"\n"
+"Référence : [reference]\n"
+"\n"
+"Le visiteur en a été informé et a reçu la référence. Cette alerte ne contient aucune donnée personnelle. Les fichiers téléversés ont été supprimés.\n"

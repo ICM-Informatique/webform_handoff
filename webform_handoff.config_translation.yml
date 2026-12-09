@@ -1,0 +1,5 @@
+webform_handoff.settings:
+  title: 'Webform Handoff'
+  base_route_name: webform_handoff.settings
+  names:
+    - webform_handoff.settings
