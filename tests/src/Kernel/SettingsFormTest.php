@@ -92,7 +92,8 @@ final class SettingsFormTest extends KernelTestBase {
       'pdf_accent_color' => '#336699',
       'pdf_header_center' => "Test street 1\n1000 Test town",
       'pdf_header_logo_position' => 'center',
-      'pdf_footer_line' => 0,
+      // A checkbox submitted programmatically is unchecked with NULL.
+      'pdf_footer_line' => NULL,
       // The upload widget passes the file IDs this way.
       'pdf_header_logo' => ['fids' => (string) $logo->id()],
     ]);
