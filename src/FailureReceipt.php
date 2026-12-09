@@ -20,8 +20,9 @@ use Drupal\webform_handoff\Pdf\PdfWriter;
  * Builds the PDF receipt of a submission that could not be transmitted.
  *
  * The receipt contains the reference, the date of the attempt, the failure
- * texts and the contact details of the site, with the header, footer, logo
- * and style of the module settings. It contains no personal data.
+ * texts and the contact details of the site, in the order, with the header,
+ * footer, logos and style of the module settings. It contains no personal
+ * data.
  */
 final class FailureReceipt {
 
@@ -59,6 +60,11 @@ final class FailureReceipt {
    * The zones of the header and the footer.
    */
   public const ZONES = ['left', 'center', 'right'];
+
+  /**
+   * The blocks of the body, in their default order.
+   */
+  public const BLOCKS = ['title', 'reference', 'date', 'message', 'contact', 'note'];
 
   /**
    * The writer of the document being built.
@@ -209,21 +215,109 @@ final class FailureReceipt {
       $this->bottom = $size[1] - $content_bottom;
     }
 
-    $this->paragraph($this->string($config->get('failure_screen_title')), TRUE, $this->fontSize * 1.6, $this->accent);
-    $this->y += $this->fontSize * 0.6;
-    $this->referenceBox($reference);
-    $this->paragraph((string) $this->t('Date of the attempt: @date', ['@date' => $date]), FALSE, $this->fontSize, self::BLACK);
-    $this->y += $this->fontSize;
-    $this->paragraph($this->string($config->get('failure_screen_message')), FALSE, $this->fontSize, self::BLACK);
-    $contact = $this->state->get(HandoffHooks::STATE_CONTACT, '');
-    if (is_string($contact) && trim($contact) !== '') {
-      $this->y += $this->fontSize;
-      $this->paragraph((string) $this->t('Contact'), TRUE, $this->fontSize * 1.1, $this->accent);
-      $this->paragraph($contact, FALSE, $this->fontSize, self::BLACK);
+    foreach (self::blockSettings($config->get('pdf_blocks')) as $block) {
+      if ($block['enabled']) {
+        $this->drawBlock($block['id'], $block['align'], $config, $markers);
+      }
     }
     $this->drawFooter();
 
     return $this->writer->output((string) $this->t('Reference @reference', ['@reference' => $reference]), $timestamp);
+  }
+
+  /**
+   * Returns the blocks of the body, in their order.
+   *
+   * Unknown and repeated blocks are ignored. The blocks missing from the
+   * settings follow the others, hidden; without settings, the default order
+   * is used, with every block but the note shown.
+   *
+   * @param mixed $value
+   *   The value of the pdf_blocks setting.
+   *
+   * @return list<array{id: string, enabled: bool, align: string}>
+   *   The blocks.
+   */
+  public static function blockSettings(mixed $value): array {
+    $blocks = [];
+    foreach (is_array($value) ? $value : [] as $block) {
+      if (!is_array($block)) {
+        continue;
+      }
+      $id = $block['id'] ?? NULL;
+      if (!is_string($id) || !in_array($id, self::BLOCKS, TRUE) || isset($blocks[$id])) {
+        continue;
+      }
+      $align = $block['align'] ?? NULL;
+      $blocks[$id] = [
+        'id' => $id,
+        'enabled' => ($block['enabled'] ?? FALSE) === TRUE,
+        'align' => is_string($align) && in_array($align, self::ZONES, TRUE) ? $align : 'left',
+      ];
+    }
+    $configured = $blocks !== [];
+    foreach (self::BLOCKS as $id) {
+      if (!isset($blocks[$id])) {
+        $blocks[$id] = [
+          'id' => $id,
+          'enabled' => !$configured && $id !== 'note',
+          'align' => 'left',
+        ];
+      }
+    }
+    return array_values($blocks);
+  }
+
+  /**
+   * Draws a block of the body.
+   *
+   * @param string $id
+   *   The block.
+   * @param string $align
+   *   The alignment: left, center or right.
+   * @param \Drupal\Core\Config\ImmutableConfig $config
+   *   The settings.
+   * @param array<string, string> $markers
+   *   The placeholders and their values.
+   */
+  private function drawBlock(string $id, string $align, ImmutableConfig $config, array $markers): void {
+    switch ($id) {
+      case 'title':
+        $this->paragraph($this->string($config->get('failure_screen_title')), TRUE, $this->fontSize * 1.6, $this->accent, $align);
+        $this->y += $this->fontSize * 0.6;
+        break;
+
+      case 'reference':
+        $this->referenceBox($markers['[reference]'], $align);
+        break;
+
+      case 'date':
+        $this->paragraph((string) $this->t('Date of the attempt: @date', ['@date' => $markers['[date]']]), FALSE, $this->fontSize, self::BLACK, $align);
+        $this->y += $this->fontSize;
+        break;
+
+      case 'message':
+        $this->paragraph($this->string($config->get('failure_screen_message')), FALSE, $this->fontSize, self::BLACK, $align);
+        $this->y += $this->fontSize;
+        break;
+
+      case 'contact':
+        $contact = $this->state->get(HandoffHooks::STATE_CONTACT, '');
+        if (is_string($contact) && trim($contact) !== '') {
+          $this->paragraph((string) $this->t('Contact'), TRUE, $this->fontSize * 1.1, $this->accent, $align);
+          $this->paragraph($contact, FALSE, $this->fontSize, self::BLACK, $align);
+          $this->y += $this->fontSize;
+        }
+        break;
+
+      case 'note':
+        $note = trim(strtr($this->string($config->get('pdf_note')), $markers));
+        if ($note !== '') {
+          $this->paragraph($note, FALSE, $this->fontSize, self::BLACK, $align);
+          $this->y += $this->fontSize;
+        }
+        break;
+    }
   }
 
   /**
@@ -381,22 +475,31 @@ final class FailureReceipt {
    *   The font size.
    * @param array{0: int, 1: int, 2: int} $color
    *   The colour.
+   * @param string $align
+   *   The alignment: left, center or right.
    */
-  private function paragraph(string $text, bool $bold, float $size, array $color): void {
+  private function paragraph(string $text, bool $bold, float $size, array $color, string $align = 'left'): void {
     $line_height = $size * 1.35;
+    $zone = ['x' => $this->left, 'width' => $this->contentWidth, 'align' => $align];
     foreach (FontMetrics::wrap(FontMetrics::encode(trim($text)), $bold, $size, $this->contentWidth) as $line) {
       $this->makeRoom($line_height);
       $this->y += $line_height;
       if ($line !== '') {
-        $this->writer->text($this->left, $this->y - $line_height * 0.25, $line, $bold, $size, $color);
+        $x = $this->align($zone, FontMetrics::width($line, $bold, $size));
+        $this->writer->text($x, $this->y - $line_height * 0.25, $line, $bold, $size, $color);
       }
     }
   }
 
   /**
    * Draws the reference, in a framed box.
+   *
+   * @param string $reference
+   *   The submission reference.
+   * @param string $align
+   *   The alignment of the texts in the box: left, center or right.
    */
-  private function referenceBox(string $reference): void {
+  private function referenceBox(string $reference, string $align = 'left'): void {
     $label_size = $this->fontSize;
     $reference_size = $this->fontSize * 1.6;
     $padding = 4 * self::MM;
@@ -404,8 +507,11 @@ final class FailureReceipt {
     $this->makeRoom($height);
     $fill = array_map(static fn (int $value): int => (int) round($value + (255 - $value) * 0.88), $this->accent);
     $this->writer->rectangle($this->left, $this->y, $this->contentWidth, $height, [$fill[0], $fill[1], $fill[2]], $this->accent, 1);
-    $this->writer->text($this->left + $padding, $this->y + $padding + $label_size, FontMetrics::encode((string) $this->t('Your reference:')), FALSE, $label_size, self::GREY);
-    $this->writer->text($this->left + $padding, $this->y + $padding + $label_size * 1.4 + $reference_size, FontMetrics::encode($reference), TRUE, $reference_size, self::BLACK);
+    $zone = ['x' => $this->left + $padding, 'width' => $this->contentWidth - 2 * $padding, 'align' => $align];
+    $label = FontMetrics::encode((string) $this->t('Your reference:'));
+    $this->writer->text($this->align($zone, FontMetrics::width($label, FALSE, $label_size)), $this->y + $padding + $label_size, $label, FALSE, $label_size, self::GREY);
+    $reference = FontMetrics::encode($reference);
+    $this->writer->text($this->align($zone, FontMetrics::width($reference, TRUE, $reference_size)), $this->y + $padding + $label_size * 1.4 + $reference_size, $reference, TRUE, $reference_size, self::BLACK);
     $this->y += $height + 6 * self::MM;
   }
 

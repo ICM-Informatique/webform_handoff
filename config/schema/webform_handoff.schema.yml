@@ -77,6 +77,25 @@ webform_handoff.settings:
     pdf_footer_line:
       type: boolean
       label: 'Line above the footer of the PDF receipt'
+    pdf_blocks:
+      type: sequence
+      label: 'Blocks of the body of the PDF receipt, in their order'
+      sequence:
+        type: mapping
+        label: 'Block'
+        mapping:
+          id:
+            type: string
+            label: 'Block'
+          enabled:
+            type: boolean
+            label: 'Shown'
+          align:
+            type: string
+            label: 'Alignment'
+    pdf_note:
+      type: text
+      label: 'Text of the note block of the PDF receipt'
     visitor_failure_subject:
       type: label
       label: 'Subject of the failure email to the visitor'

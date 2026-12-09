@@ -6,6 +6,7 @@ namespace Drupal\Tests\webform_handoff\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\file\Entity\File;
+use Drupal\webform_handoff\FailureReceipt;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -90,6 +91,27 @@ final class PostUpdateTest extends KernelTestBase {
     self::assertIsArray($list);
     self::assertArrayHasKey('pdf_header_logo', $list);
     self::assertArrayNotHasKey('logo', $list);
+  }
+
+  /**
+   * Tests that the blocks of the receipt get their default settings.
+   */
+  public function testPdfBlocks(): void {
+    $storage = \Drupal::service('config.storage');
+    $data = $storage->read('webform_handoff.settings');
+    self::assertIsArray($data);
+    unset($data['pdf_blocks'], $data['pdf_note']);
+    $storage->write('webform_handoff.settings', $data);
+    \Drupal::configFactory()->reset('webform_handoff.settings');
+
+    \Drupal::moduleHandler()->loadInclude('webform_handoff', 'php', 'webform_handoff.post_update');
+    webform_handoff_post_update_pdf_blocks();
+
+    $settings = $this->config('webform_handoff.settings')->getRawData();
+    self::assertIsArray($settings['pdf_blocks']);
+    self::assertSame(FailureReceipt::BLOCKS, array_column($settings['pdf_blocks'], 'id'));
+    self::assertSame(['id' => 'note', 'enabled' => FALSE, 'align' => 'left'], $settings['pdf_blocks'][5]);
+    self::assertSame('', $settings['pdf_note']);
   }
 
 }

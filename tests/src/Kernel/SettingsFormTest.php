@@ -11,6 +11,7 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\Tests\webform_handoff\Unit\Pdf\PdfFixtures;
 use Drupal\file\Entity\File;
 use Drupal\webform_handoff\AlertSender;
+use Drupal\webform_handoff\FailureReceipt;
 use Drupal\webform_handoff\Form\SettingsForm;
 use Drupal\webform_handoff\Hook\HandoffHooks;
 use PHPUnit\Framework\Attributes\Group;
@@ -150,6 +151,41 @@ final class SettingsFormTest extends KernelTestBase {
   }
 
   /**
+   * Tests the order and the settings of the blocks of the receipt body.
+   */
+  public function testBodyBlocks(): void {
+    $form_state = $this->submit([
+      'pdf_blocks' => [
+        'title' => ['enabled' => 1, 'align' => 'center', 'weight' => '1'],
+        'reference' => ['enabled' => 1, 'align' => 'right', 'weight' => '2'],
+        'date' => ['enabled' => NULL, 'align' => 'left', 'weight' => '3'],
+        'message' => ['enabled' => 1, 'align' => 'left', 'weight' => '-1'],
+        'contact' => ['enabled' => 1, 'align' => 'left', 'weight' => '4'],
+        'note' => ['enabled' => 1, 'align' => 'left', 'weight' => '5'],
+      ],
+      'pdf_note' => 'Keep this receipt.',
+    ]);
+    self::assertSame([], $form_state->getErrors());
+    self::assertSame([
+      ['id' => 'message', 'enabled' => TRUE, 'align' => 'left'],
+      ['id' => 'title', 'enabled' => TRUE, 'align' => 'center'],
+      ['id' => 'reference', 'enabled' => TRUE, 'align' => 'right'],
+      ['id' => 'date', 'enabled' => FALSE, 'align' => 'left'],
+      ['id' => 'contact', 'enabled' => TRUE, 'align' => 'left'],
+      ['id' => 'note', 'enabled' => TRUE, 'align' => 'left'],
+    ], $this->storedSetting('pdf_blocks'));
+    self::assertSame('Keep this receipt.', $this->storedSetting('pdf_note'));
+
+    // An alignment that is not offered is refused.
+    $form_state = $this->submit([
+      'pdf_blocks' => [
+        'title' => ['enabled' => 1, 'align' => 'justify', 'weight' => '0'],
+      ],
+    ]);
+    self::assertNotSame([], $form_state->getErrors());
+  }
+
+  /**
    * Returns a setting as stored, not as held in memory by the form.
    */
   private function storedSetting(string $key): mixed {
@@ -184,6 +220,7 @@ final class SettingsFormTest extends KernelTestBase {
       'pdf_footer_center',
       'pdf_footer_right',
       'pdf_footer_logo_position',
+      'pdf_note',
     ];
     foreach ($keys as $key) {
       $value = $config->get($key);
@@ -197,6 +234,15 @@ final class SettingsFormTest extends KernelTestBase {
     $defaults['pdf_footer_logo_width'] = '15';
     $defaults['pdf_header_line'] = 1;
     $defaults['pdf_footer_line'] = 1;
+    $defaults['pdf_blocks'] = [];
+    foreach (FailureReceipt::blockSettings($config->get('pdf_blocks')) as $weight => $block) {
+      // A checkbox submitted programmatically is unchecked with NULL.
+      $defaults['pdf_blocks'][$block['id']] = [
+        'enabled' => $block['enabled'] ? 1 : NULL,
+        'align' => $block['align'],
+        'weight' => (string) $weight,
+      ];
+    }
     $defaults['retention_days'] = '365';
     $defaults['contact_details'] = '';
     $defaults['alert_recipients'] = '';
