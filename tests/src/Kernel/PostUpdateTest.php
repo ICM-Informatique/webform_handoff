@@ -22,13 +22,6 @@ final class PostUpdateTest extends KernelTestBase {
   protected static $modules = ['system', 'user'];
 
   /**
-   * The settings of the first version of the receipt have no schema any more.
-   *
-   * @var bool
-   */
-  protected $strictConfigSchema = FALSE;
-
-  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -52,20 +45,23 @@ final class PostUpdateTest extends KernelTestBase {
     $usage = \Drupal::service('file.usage');
     $usage->add($logo, 'webform_handoff', 'webform_handoff_settings', 'logo');
 
-    // The settings as the first version of the receipt saved them.
-    $config = $this->config('webform_handoff.settings');
-    foreach (array_keys($config->getRawData()) as $key) {
+    // The settings as the first version of the receipt saved them. They are
+    // written to the storage directly: they no longer match the schema.
+    $storage = \Drupal::service('config.storage');
+    $data = $storage->read('webform_handoff.settings');
+    self::assertIsArray($data);
+    foreach (array_keys($data) as $key) {
       if (is_string($key) && str_starts_with($key, 'pdf_')) {
-        $config->clear($key);
+        unset($data[$key]);
       }
     }
-    $config
-      ->set('pdf_page_size', 'letter')
-      ->set('pdf_logo', (int) $logo->id())
-      ->set('pdf_logo_width', 60)
-      ->set('pdf_header', "Test pharmacy\nTest street 1")
-      ->set('pdf_footer', 'Test footer')
-      ->save();
+    $data['pdf_page_size'] = 'letter';
+    $data['pdf_logo'] = (int) $logo->id();
+    $data['pdf_logo_width'] = 60;
+    $data['pdf_header'] = "Test pharmacy\nTest street 1";
+    $data['pdf_footer'] = 'Test footer';
+    $storage->write('webform_handoff.settings', $data);
+    \Drupal::configFactory()->reset('webform_handoff.settings');
 
     \Drupal::moduleHandler()->loadInclude('webform_handoff', 'php', 'webform_handoff.post_update');
     webform_handoff_post_update_pdf_layout();
