@@ -8,3 +8,5 @@ dependencies:
   - drupal:file
   - drupal:options
   - webform:webform
+'interface translation project': webform_handoff
+'interface translation server pattern': modules/contrib/webform_handoff/translations/%language.po
