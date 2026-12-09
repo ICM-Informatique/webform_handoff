@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Drupal\webform_handoff\Pdf;
 
 /**
- * Text metrics of the standard PDF fonts Helvetica and Helvetica-Bold.
+ * Text metrics of the fonts of the PDF documents.
  *
- * The widths, in thousandths of the font size, come from the Adobe Font
- * Metrics of the standard fonts, for the characters 32 to 255 of the
- * WinAnsi (Windows-1252) encoding.
+ * Without an embedded font, the widths, in thousandths of the font size, come
+ * from the Adobe Font Metrics of the standard fonts Helvetica and
+ * Helvetica-Bold, for the characters 32 to 255 of the WinAnsi
+ * (Windows-1252) encoding. With an embedded font, they come from the font.
  */
 final class FontMetrics {
 
@@ -76,9 +77,11 @@ final class FontMetrics {
    *   Whether the text is bold.
    * @param float $size
    *   The font size, in points.
+   * @param \Drupal\webform_handoff\Pdf\TrueTypeFont|null $font
+   *   The embedded font, or NULL for the standard font.
    */
-  public static function width(string $text, bool $bold, float $size): float {
-    $widths = self::widths($bold);
+  public static function width(string $text, bool $bold, float $size, ?TrueTypeFont $font = NULL): float {
+    $widths = $font === NULL ? self::widths($bold) : $font->widths;
     $total = 0;
     foreach (str_split($text) as $byte) {
       $code = ord($byte);
@@ -100,18 +103,20 @@ final class FontMetrics {
    *   The font size, in points.
    * @param float $max_width
    *   The available width, in points.
+   * @param \Drupal\webform_handoff\Pdf\TrueTypeFont|null $font
+   *   The embedded font, or NULL for the standard font.
    *
    * @return list<string>
    *   The lines.
    */
-  public static function wrap(string $text, bool $bold, float $size, float $max_width): array {
+  public static function wrap(string $text, bool $bold, float $size, float $max_width, ?TrueTypeFont $font = NULL): array {
     $lines = [];
     $paragraphs = preg_split('/\r\n|\r|\n/', $text);
     foreach ($paragraphs === FALSE ? [] : $paragraphs as $paragraph) {
       $line = '';
       foreach (explode(' ', $paragraph) as $word) {
         $candidate = $line === '' ? $word : $line . ' ' . $word;
-        if (self::width($candidate, $bold, $size) <= $max_width) {
+        if (self::width($candidate, $bold, $size, $font) <= $max_width) {
           $line = $candidate;
           continue;
         }
@@ -120,9 +125,9 @@ final class FontMetrics {
         }
         $line = '';
         // Cut a word that does not fit on a line of its own.
-        while ($word !== '' && self::width($word, $bold, $size) > $max_width) {
+        while ($word !== '' && self::width($word, $bold, $size, $font) > $max_width) {
           $length = strlen($word) - 1;
-          while ($length > 1 && self::width(substr($word, 0, $length), $bold, $size) > $max_width) {
+          while ($length > 1 && self::width(substr($word, 0, $length), $bold, $size, $font) > $max_width) {
             $length--;
           }
           $lines[] = substr($word, 0, $length);

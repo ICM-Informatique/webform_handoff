@@ -10,6 +10,8 @@ pdf_page_size: a4
 pdf_margin: 20
 pdf_font_size: 11
 pdf_accent_color: '#1F5C99'
+pdf_font_regular: 0
+pdf_font_bold: 0
 pdf_background: 0
 pdf_content_top: 0
 pdf_content_bottom: 0

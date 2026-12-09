@@ -15,14 +15,15 @@ use Drupal\webform_handoff\Hook\HandoffHooks;
 use Drupal\webform_handoff\Pdf\FontMetrics;
 use Drupal\webform_handoff\Pdf\PdfImage;
 use Drupal\webform_handoff\Pdf\PdfWriter;
+use Drupal\webform_handoff\Pdf\TrueTypeFont;
 
 /**
  * Builds the PDF receipt of a submission that could not be transmitted.
  *
  * The receipt contains the reference, the date of the attempt, the failure
  * texts and the contact details of the site, in the order, with the header,
- * footer, logos and style of the module settings. It contains no personal
- * data.
+ * footer, logos, fonts and style of the module settings. It contains no
+ * personal data.
  */
 final class FailureReceipt {
 
@@ -114,6 +115,16 @@ final class FailureReceipt {
   private bool $footerLine = FALSE;
 
   /**
+   * The embedded font of the regular text, or NULL for Helvetica.
+   */
+  private ?TrueTypeFont $regularFont = NULL;
+
+  /**
+   * The embedded font of the bold text, or NULL for Helvetica-Bold.
+   */
+  private ?TrueTypeFont $boldFont = NULL;
+
+  /**
    * The base font size.
    */
   private float $fontSize = 11;
@@ -185,6 +196,11 @@ final class FailureReceipt {
     $this->accent = self::parseColor($this->string($config->get('pdf_accent_color'))) ?? self::DEFAULT_ACCENT;
     $this->background = $this->loadImage($config->get('pdf_background'));
     $this->writer = new PdfWriter($size[0], $size[1]);
+    // The bold font is used only with a regular font; without its own file,
+    // the bold text uses the regular font.
+    $this->regularFont = $this->loadFont($config->get('pdf_font_regular'));
+    $this->boldFont = $this->regularFont === NULL ? NULL : ($this->loadFont($config->get('pdf_font_bold')) ?? $this->regularFont);
+    $this->writer->setFonts($this->regularFont, $this->boldFont);
     $this->left = $margin;
     $this->contentWidth = $size[0] - 2 * $margin;
     $this->drawBackground();
@@ -391,7 +407,7 @@ final class FailureReceipt {
           $logo_height = $max_logo_height;
         }
       }
-      $lines = $texts[$zone] === '' ? [] : FontMetrics::wrap(FontMetrics::encode($texts[$zone]), FALSE, $size, $width);
+      $lines = $texts[$zone] === '' ? [] : $this->wrap(FontMetrics::encode($texts[$zone]), FALSE, $size, $width);
       $gap = $logo_height > 0 && $lines !== [] ? 2 * self::MM : 0;
       $zone_height = $logo_height + $gap + count($lines) * $size * 1.4;
       $height = max($height, $zone_height);
@@ -432,7 +448,7 @@ final class FailureReceipt {
       foreach ($zone['lines'] as $line) {
         $y += $line_height;
         if ($line !== '') {
-          $width = FontMetrics::width($line, FALSE, $zone['size']);
+          $width = $this->width($line, FALSE, $zone['size']);
           $this->writer->text($this->align($zone, $width), $y - $line_height * 0.3, $line, FALSE, $zone['size'], self::GREY);
         }
       }
@@ -481,11 +497,11 @@ final class FailureReceipt {
   private function paragraph(string $text, bool $bold, float $size, array $color, string $align = 'left'): void {
     $line_height = $size * 1.35;
     $zone = ['x' => $this->left, 'width' => $this->contentWidth, 'align' => $align];
-    foreach (FontMetrics::wrap(FontMetrics::encode(trim($text)), $bold, $size, $this->contentWidth) as $line) {
+    foreach ($this->wrap(FontMetrics::encode(trim($text)), $bold, $size, $this->contentWidth) as $line) {
       $this->makeRoom($line_height);
       $this->y += $line_height;
       if ($line !== '') {
-        $x = $this->align($zone, FontMetrics::width($line, $bold, $size));
+        $x = $this->align($zone, $this->width($line, $bold, $size));
         $this->writer->text($x, $this->y - $line_height * 0.25, $line, $bold, $size, $color);
       }
     }
@@ -509,9 +525,9 @@ final class FailureReceipt {
     $this->writer->rectangle($this->left, $this->y, $this->contentWidth, $height, [$fill[0], $fill[1], $fill[2]], $this->accent, 1);
     $zone = ['x' => $this->left + $padding, 'width' => $this->contentWidth - 2 * $padding, 'align' => $align];
     $label = FontMetrics::encode((string) $this->t('Your reference:'));
-    $this->writer->text($this->align($zone, FontMetrics::width($label, FALSE, $label_size)), $this->y + $padding + $label_size, $label, FALSE, $label_size, self::GREY);
+    $this->writer->text($this->align($zone, $this->width($label, FALSE, $label_size)), $this->y + $padding + $label_size, $label, FALSE, $label_size, self::GREY);
     $reference = FontMetrics::encode($reference);
-    $this->writer->text($this->align($zone, FontMetrics::width($reference, TRUE, $reference_size)), $this->y + $padding + $label_size * 1.4 + $reference_size, $reference, TRUE, $reference_size, self::BLACK);
+    $this->writer->text($this->align($zone, $this->width($reference, TRUE, $reference_size)), $this->y + $padding + $label_size * 1.4 + $reference_size, $reference, TRUE, $reference_size, self::BLACK);
     $this->y += $height + 6 * self::MM;
   }
 
@@ -543,9 +559,58 @@ final class FailureReceipt {
   }
 
   /**
+   * Returns the width of encoded text in the font of the receipt.
+   */
+  private function width(string $text, bool $bold, float $size): float {
+    return FontMetrics::width($text, $bold, $size, $bold ? $this->boldFont : $this->regularFont);
+  }
+
+  /**
+   * Splits encoded text into lines, in the font of the receipt.
+   *
+   * @return list<string>
+   *   The lines.
+   */
+  private function wrap(string $text, bool $bold, float $size, float $max_width): array {
+    return FontMetrics::wrap($text, $bold, $size, $max_width, $bold ? $this->boldFont : $this->regularFont);
+  }
+
+  /**
    * Loads an image of the settings, or returns NULL when it is unusable.
    */
   private function loadImage(mixed $file_id): ?PdfImage {
+    $content = $this->fileContent($file_id);
+    if ($content === NULL) {
+      return NULL;
+    }
+    try {
+      return PdfImage::fromString($content);
+    }
+    catch (\InvalidArgumentException) {
+      return NULL;
+    }
+  }
+
+  /**
+   * Loads a font of the settings, or returns NULL when it is unusable.
+   */
+  private function loadFont(mixed $file_id): ?TrueTypeFont {
+    $content = $this->fileContent($file_id);
+    if ($content === NULL) {
+      return NULL;
+    }
+    try {
+      return TrueTypeFont::fromString($content);
+    }
+    catch (\InvalidArgumentException) {
+      return NULL;
+    }
+  }
+
+  /**
+   * Returns the content of a file of the settings, or NULL.
+   */
+  private function fileContent(mixed $file_id): ?string {
     if (!is_numeric($file_id) || (int) $file_id <= 0) {
       return NULL;
     }
@@ -555,15 +620,7 @@ final class FailureReceipt {
     }
     $uri = $file->getFileUri();
     $content = is_string($uri) && is_file($uri) ? file_get_contents($uri) : FALSE;
-    if (!is_string($content)) {
-      return NULL;
-    }
-    try {
-      return PdfImage::fromString($content);
-    }
-    catch (\InvalidArgumentException) {
-      return NULL;
-    }
+    return is_string($content) ? $content : NULL;
   }
 
   /**

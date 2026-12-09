@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\webform_handoff\Unit\Pdf;
 
 /**
- * Small images used by the tests, encoded in base64.
+ * Small images and fonts used by the tests, encoded in base64.
  */
 final class PdfFixtures {
 
@@ -51,6 +51,52 @@ final class PdfFixtures {
     . '/9k=';
 
   /**
+   * A TrueType font with the space, A, B and a, with 2048 units per em.
+   */
+  public const TTF =
+    'AAEAAAAKAIAAAwAgT1MvMk6MSIYAAAEoAAAAYGNtYXAAVwDrAAABnAAAAERn'
+    . 'bHlmw9+QDgAAAewAAABoaGVhZDMtmhIAAACsAAAANmhoZWEMAgRqAAAA5AAA'
+    . 'ACRobXR4FGcBkAAAAYgAAAAUbG9jYQA0AFsAAAHgAAAADG1heHAABwAGAAAB'
+    . 'CAAAACBuYW1l61dDvgAAAlQAAADtcG9zdAAvAGgAAANEAAAALAABAAAAAQAA'
+    . 'AWMeAF8PPPUAAwgAAAAAAOc+p9EAAAAA5z6n0QBkAAAFNgV4AAAAAwACAAAA'
+    . 'AAAAAAEAAAZm/mYAAAWaAGQAZAU2AAEAAAAAAAAAAAAAAAAAAAAFAAEAAAAF'
+    . 'AAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwQVAZAABQAAAAAAAAAAAAAA'
+    . 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAA'
+    . 'ACAAYQZm/mYAAAZmAZoAAAAAAAAAAAAABXgAAAAgAAAEAABkAgAAAAWaAGQE'
+    . 'zQBkBAAAZAAAAAIAAAADAAAAFAADAAEAAAAUAAQAMAAAAAgACAACAAAAIABC'
+    . 'AGH//wAAACAAQQBh////4f/B/6MAAQAAAAAAAAAAAAAADQANABoAJwA0AAEA'
+    . 'ZAAAA5wFeAADAAAzESERZAM4BXj6iAAAAQBkAAAFNgV4AAMAADMRIRFkBNIF'
+    . 'ePqIAAABAGQAAARpBXgAAwAAMxEhEWQEBQV4+ogAAAEAZAAAA5wFeAADAAAz'
+    . 'ESERZAM4BXj6iAAAAAAGAE4AAQAAAAAAAQAUAAAAAQAAAAAAAgAHABQAAQAA'
+    . 'AAAABgAaABsAAwABBAkAAQAoADUAAwABBAkAAgAOAF0AAwABBAkABgA0AGtX'
+    . 'ZWJmb3JtIEhhbmRvZmYgVGVzdFJlZ3VsYXJXZWJmb3JtSGFuZG9mZlRlc3Qt'
+    . 'UmVndWxhcgBXAGUAYgBmAG8AcgBtACAASABhAG4AZABvAGYAZgAgAFQAZQBz'
+    . 'AHQAUgBlAGcAdQBsAGEAcgBXAGUAYgBmAG8AcgBtAEgAYQBuAGQAbwBmAGYA'
+    . 'VABlAHMAdAAtAFIAZQBnAHUAbABhAHIAAAAAAgAAAAAAAAAAAAAAAAAAAAAA'
+    . 'AAAAAAAAAAAAAAAAAAAFAAAAAwAkACUARA==';
+
+  /**
+   * The same font in a WOFF file.
+   */
+  public const WOFF =
+    'd09GRgABAAAAAALMAAoAAAAAA3AAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABP'
+    . 'Uy8yAAABZAAAADEAAABgToxIhmNtYXAAAAGsAAAAOgAAAEQAVwDrZ2x5ZgAA'
+    . 'AfQAAAA2AAAAaMPfkA5oZWFkAAAA9AAAADYAAAA2My2aEmhoZWEAAAEsAAAA'
+    . 'IAAAACQMAgRqaG10eAAAAZgAAAAUAAAAFBRnAZBsb2NhAAAB6AAAAAwAAAAM'
+    . 'ADQAW21heHAAAAFMAAAAGAAAACAABwAGbmFtZQAAAiwAAACIAAAA7etXQ75w'
+    . 'b3N0AAACtAAAABcAAAAsAC8AaAABAAAAAQAAAWMeAF8PPPUAAwgAAAAAAOc+'
+    . 'p9EAAAAA5z6n0QBkAAAFNgV4AAAAAwACAAAAAAAAeJxjYGRgYEv7l8bAwDqL'
+    . 'IYUhhdWMgZEBFbACAFvrA3p4nGNgZGBgYGVgYQDRDAxMDGgAAAFjAA54nGNg'
+    . 'ZhFlnMDAykAMYETm2Nvb2zMwMCgwJLKl/UtjYGBLY5yFkGWtAMsxAAC6PQWl'
+    . 'AAAABAAAZAIAAAAFmgBkBM0AZAQAAGR4nGNgYGBiYGBgZmBgEGFgZmAE0ywM'
+    . 'BgwMDBwMHGA5BQYnhsT//8EsRxDr/8P/B/8vBqsFAwDemgs8AAAAAAANAA0A'
+    . 'GgAnADR4nGNgZEhhYGCew1rBwMzAYCyoKJjCbMFa8auDgQEsw2qGJMNyCUmG'
+    . 'JRNZhhVJBptpAHkaEjQAAHicXYuxDoIwGAavaGpcnJh06ejChu/A5EBImBxK'
+    . '+Msg0KTA+5uaOuA3fLnkcoDmiSJOkX8/LuNEnlhz5cYBdTyjuPNInHHhlVhT'
+    . '8m6lcz5MprJz750zjSxrLcM22pBUMlEUydAidDg8gQlDhWWmx+NwGBqEhZUa'
+    . 'YWBjxPJf7ZtfUeybD3j4Kyp4nGNgYsAPWBkYGJgZVBhUGVwAAjUAmAA=';
+
+  /**
    * Decodes a fixture.
    */
   public static function decode(string $data): string {
@@ -59,6 +105,25 @@ final class PdfFixtures {
       throw new \LogicException('Invalid fixture.');
     }
     return $decoded;
+  }
+
+  /**
+   * Returns the test font with other embedding permissions.
+   *
+   * @param int $fs_type
+   *   The fsType value of the OS/2 table.
+   */
+  public static function fontWithPermissions(int $fs_type): string {
+    $font = self::decode(self::TTF);
+    $count = ord($font[4]) << 8 | ord($font[5]);
+    for ($index = 0; $index < $count; $index++) {
+      $entry = 12 + 16 * $index;
+      if (substr($font, $entry, 4) === 'OS/2') {
+        $offset = ord($font[$entry + 10]) << 8 | ord($font[$entry + 11]);
+        return substr_replace($font, pack('n', $fs_type), $offset + 8, 2);
+      }
+    }
+    throw new \LogicException('The test font has no OS/2 table.');
   }
 
 }
