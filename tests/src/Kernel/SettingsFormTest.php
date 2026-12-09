@@ -106,8 +106,11 @@ final class SettingsFormTest extends KernelTestBase {
     $logo = File::load($logo->id());
     self::assertInstanceOf(File::class, $logo);
     self::assertTrue($logo->isPermanent());
-    $usage = \Drupal::service('file.usage')->listUsage($logo);
-    self::assertArrayHasKey('pdf_header_logo', $usage['webform_handoff']['webform_handoff_settings'] ?? []);
+    $usage = \Drupal::service('file.usage')->listUsage($logo)['webform_handoff'] ?? [];
+    self::assertIsArray($usage);
+    $usage = $usage['webform_handoff_settings'] ?? [];
+    self::assertIsArray($usage);
+    self::assertArrayHasKey('pdf_header_logo', $usage);
 
     // An image with transparency is refused, as logo or background.
     $transparent = $this->createImage('transparent.png', PdfFixtures::decode(PdfFixtures::PNG_RGBA));

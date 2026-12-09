@@ -84,7 +84,10 @@ final class PostUpdateTest extends KernelTestBase {
     self::assertSame('', $settings['pdf_header_center']);
 
     // The usage of the logo is recorded under the name of its setting.
-    $list = $usage->listUsage($logo)['webform_handoff']['webform_handoff_settings'] ?? [];
+    $list = $usage->listUsage($logo)['webform_handoff'] ?? [];
+    self::assertIsArray($list);
+    $list = $list['webform_handoff_settings'] ?? [];
+    self::assertIsArray($list);
     self::assertArrayHasKey('pdf_header_logo', $list);
     self::assertArrayNotHasKey('logo', $list);
   }
