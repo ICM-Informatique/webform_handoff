@@ -126,6 +126,50 @@ final class FailureReceiptTest extends KernelTestBase {
   }
 
   /**
+   * Tests the order, the visibility and the alignment of the body blocks.
+   */
+  public function testBlocks(): void {
+    $this->config('webform_handoff.settings')
+      ->set('failure_screen_message', 'Test message.')
+      ->set('pdf_note', 'Keep this receipt with [reference].')
+      ->set('pdf_blocks', [
+        ['id' => 'message', 'enabled' => TRUE, 'align' => 'left'],
+        ['id' => 'title', 'enabled' => TRUE, 'align' => 'center'],
+        ['id' => 'reference', 'enabled' => TRUE, 'align' => 'right'],
+        ['id' => 'date', 'enabled' => FALSE, 'align' => 'left'],
+        ['id' => 'note', 'enabled' => TRUE, 'align' => 'left'],
+      ])
+      ->save();
+
+    $pdf = $this->build();
+    $message = strpos($pdf, '(Test message.) Tj');
+    $title = strpos($pdf, '(Your request could not be transmitted) Tj');
+    self::assertIsInt($message);
+    self::assertIsInt($title);
+    self::assertLessThan($title, $message);
+    self::assertStringNotContainsString('(Date of the attempt: ', $pdf);
+    self::assertStringContainsString('(Keep this receipt with WH-AAAA-BBBB.) Tj', $pdf);
+    // A block missing from the settings is hidden.
+    self::assertStringNotContainsString('(Contact) Tj', $pdf);
+    // The centred title is centred on the page.
+    self::assertSame(1, preg_match('/ ([\d.]+) [\d.]+ Td \(Your request could not be transmitted\) Tj/', $pdf, $matches));
+    $width = FontMetrics::width('Your request could not be transmitted', TRUE, 11 * 1.6);
+    self::assertEqualsWithDelta(595.28 / 2, (float) $matches[1] + $width / 2, 0.1);
+    // The reference ends at the right edge of its box: 20 mm of margin and
+    // 4 mm of padding from the edge of the page.
+    self::assertSame(1, preg_match('/ ([\d.]+) [\d.]+ Td \(WH-AAAA-BBBB\) Tj/', $pdf, $matches));
+    $width = FontMetrics::width('WH-AAAA-BBBB', TRUE, 11 * 1.6);
+    self::assertEqualsWithDelta(595.28 - 24 * 72 / 25.4, (float) $matches[1] + $width, 0.1);
+
+    // Without settings, every block but the note is shown.
+    $this->config('webform_handoff.settings')->clear('pdf_blocks')->save();
+    $pdf = $this->build();
+    self::assertStringContainsString('(Date of the attempt: ', $pdf);
+    self::assertStringContainsString('(Contact) Tj', $pdf);
+    self::assertStringNotContainsString('(Keep this receipt', $pdf);
+  }
+
+  /**
    * Tests that a long message continues on a second page, with the footer.
    */
   public function testPageBreak(): void {

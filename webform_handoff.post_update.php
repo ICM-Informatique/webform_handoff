@@ -57,3 +57,22 @@ function webform_handoff_post_update_pdf_layout(): void {
     }
   }
 }
+
+/**
+ * Adds the order and the settings of the blocks of the PDF receipt.
+ */
+function webform_handoff_post_update_pdf_blocks(): void {
+  $config = \Drupal::configFactory()->getEditable('webform_handoff.settings');
+  $path = \Drupal::service('extension.list.module')->getPath('webform_handoff') . '/config/install/webform_handoff.settings.yml';
+  $content = file_get_contents($path);
+  $defaults = is_string($content) ? Yaml::decode($content) : [];
+  if (!is_array($defaults)) {
+    return;
+  }
+  foreach (['pdf_blocks', 'pdf_note'] as $key) {
+    if ($config->get($key) === NULL && array_key_exists($key, $defaults)) {
+      $config->set($key, $defaults[$key]);
+    }
+  }
+  $config->save();
+}

@@ -12,6 +12,7 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\State\StateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\Core\Url;
 use Drupal\file\FileInterface;
 use Drupal\file\FileUsage\FileUsageInterface;
 use Drupal\webform_handoff\AlertSender;
@@ -221,6 +222,7 @@ final class SettingsForm extends ConfigFormBase {
     $form['pdf']['page'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Page'),
+      '#weight' => 0,
     ];
     $form['pdf']['page']['pdf_page_size'] = [
       '#type' => 'select',
@@ -282,6 +284,7 @@ final class SettingsForm extends ConfigFormBase {
       $form['pdf'][$band] = [
         '#type' => 'fieldset',
         '#title' => $title,
+        '#weight' => $band === 'header' ? 1 : 3,
         '#description' => $band === 'header'
           ? $this->t('Shown at the top of the first page, in three zones. @placeholders', ['@placeholders' => $markers])
           : $this->t('Shown at the bottom of every page, in three zones. @placeholders', ['@placeholders' => $markers]),
@@ -321,7 +324,124 @@ final class SettingsForm extends ConfigFormBase {
       ];
     }
 
+    $form['pdf']['body'] = $this->bodyElement($zones, $markers);
+
     return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * Builds the settings of the blocks of the body of the receipt.
+   *
+   * @param array<string, \Drupal\Core\StringTranslation\TranslatableMarkup> $zones
+   *   The alignments and their labels.
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $markers
+   *   The description of the placeholders.
+   *
+   * @return array<string, mixed>
+   *   The fieldset.
+   */
+  private function bodyElement(array $zones, TranslatableMarkup $markers): array {
+    $labels = [
+      'title' => $this->t('Title'),
+      'reference' => $this->t('Reference'),
+      'date' => $this->t('Date of the attempt'),
+      'message' => $this->t('Message'),
+      'contact' => $this->t('Contact details'),
+      'note' => $this->t('Note'),
+    ];
+    $element = [
+      '#type' => 'fieldset',
+      '#title' => $this->t('Body'),
+      '#description' => $this->t('Drag the blocks to change their order. The title and the message are the texts of the failure screen.'),
+      '#weight' => 2,
+    ];
+    $element['pdf_blocks'] = [
+      '#type' => 'table',
+      '#header' => [$this->t('Block'), $this->t('Shown'), $this->t('Alignment'), $this->t('Weight')],
+      '#tabledrag' => [
+        [
+          'action' => 'order',
+          'relationship' => 'sibling',
+          'group' => 'webform-handoff-block-weight',
+        ],
+      ],
+    ];
+    foreach (FailureReceipt::blockSettings($this->config(self::CONFIG)->get('pdf_blocks')) as $weight => $block) {
+      $label = $labels[$block['id']] ?? $block['id'];
+      $element['pdf_blocks'][$block['id']] = [
+        '#attributes' => ['class' => ['draggable']],
+        '#weight' => $weight,
+        'label' => ['#plain_text' => $label],
+        'enabled' => [
+          '#type' => 'checkbox',
+          '#title' => $this->t('Show the block @block', ['@block' => $label]),
+          '#title_display' => 'invisible',
+          '#default_value' => $block['enabled'],
+        ],
+        'align' => [
+          '#type' => 'select',
+          '#title' => $this->t('Alignment of the block @block', ['@block' => $label]),
+          '#title_display' => 'invisible',
+          '#options' => $zones,
+          '#default_value' => $block['align'],
+        ],
+        'weight' => [
+          '#type' => 'weight',
+          '#title' => $this->t('Weight of the block @block', ['@block' => $label]),
+          '#title_display' => 'invisible',
+          '#delta' => 10,
+          '#default_value' => $weight,
+          '#attributes' => ['class' => ['webform-handoff-block-weight']],
+        ],
+      ];
+    }
+    $element['pdf_note'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Text of the note block'),
+      '#description' => $this->t('For example the hours of the counter, or what to do with the receipt. @placeholders', ['@placeholders' => $markers]),
+      '#rows' => 3,
+      '#config_target' => self::CONFIG . ':pdf_note',
+    ];
+    $element['preview'] = [
+      '#type' => 'link',
+      '#title' => $this->t('Preview the PDF receipt'),
+      '#url' => Url::fromRoute('webform_handoff.receipt_preview'),
+      '#attributes' => ['target' => '_blank', 'rel' => 'noopener'],
+      '#prefix' => '<p>',
+      '#suffix' => '</p>',
+    ];
+    $element['preview_help'] = [
+      '#markup' => $this->t('The preview uses the saved settings and a fictitious reference: save the settings before opening it.'),
+      '#prefix' => '<p class="description">',
+      '#suffix' => '</p>',
+    ];
+    return $element;
+  }
+
+  /**
+   * Returns the blocks of the body chosen in the form, in their order.
+   *
+   * @return list<array{id: string, enabled: bool, align: string}>|null
+   *   The blocks, or NULL when the form holds none.
+   */
+  private function blocksFromForm(mixed $value): ?array {
+    $rows = [];
+    foreach (is_array($value) ? $value : [] as $id => $row) {
+      if (!is_string($id) || !is_array($row)) {
+        continue;
+      }
+      $rows[] = [
+        'id' => $id,
+        'enabled' => in_array($row['enabled'] ?? NULL, [1, '1', TRUE], TRUE),
+        'align' => $row['align'] ?? NULL,
+        'weight' => is_numeric($row['weight'] ?? NULL) ? (int) $row['weight'] : 0,
+      ];
+    }
+    if ($rows === []) {
+      return NULL;
+    }
+    usort($rows, static fn (array $a, array $b): int => $a['weight'] <=> $b['weight']);
+    return FailureReceipt::blockSettings($rows);
   }
 
   /**
@@ -407,6 +527,10 @@ final class SettingsForm extends ConfigFormBase {
     $this->state->set(AlertSender::STATE_RECIPIENTS, implode(', ', $this->splitRecipients($form_state->getValue('alert_recipients'))));
     foreach (self::IMAGES as $key) {
       $this->saveImage($key, $this->imageFile($form_state->getValue($key)));
+    }
+    $blocks = $this->blocksFromForm($form_state->getValue('pdf_blocks'));
+    if ($blocks !== NULL) {
+      $this->config(self::CONFIG)->set('pdf_blocks', $blocks)->save();
     }
     parent::submitForm($form, $form_state);
   }

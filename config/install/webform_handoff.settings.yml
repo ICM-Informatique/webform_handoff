@@ -27,6 +27,26 @@ pdf_footer_logo: 0
 pdf_footer_logo_position: center
 pdf_footer_logo_width: 15
 pdf_footer_line: true
+pdf_blocks:
+  - id: title
+    enabled: true
+    align: left
+  - id: reference
+    enabled: true
+    align: left
+  - id: date
+    enabled: true
+    align: left
+  - id: message
+    enabled: true
+    align: left
+  - id: contact
+    enabled: true
+    align: left
+  - id: note
+    enabled: false
+    align: left
+pdf_note: ''
 visitor_failure_subject: 'Your request [reference] could not be transmitted'
 visitor_failure_body: |
   Your request could not be transmitted to its recipient, because of a technical problem.

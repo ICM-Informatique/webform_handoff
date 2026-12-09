@@ -34,3 +34,10 @@ webform_handoff.export:
   requirements:
     _permission: 'export webform handoff records+administer webform handoff'
     format: 'csv|json'
+
+webform_handoff.receipt_preview:
+  path: '/admin/config/services/webform-handoff/receipt-preview'
+  defaults:
+    _controller: '\Drupal\webform_handoff\Controller\ReceiptPreviewController::preview'
+  requirements:
+    _permission: 'administer webform handoff'
