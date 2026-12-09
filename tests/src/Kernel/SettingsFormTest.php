@@ -90,23 +90,37 @@ final class SettingsFormTest extends KernelTestBase {
     $form_state = $this->submit([
       'pdf_page_size' => 'letter',
       'pdf_accent_color' => '#336699',
-      'pdf_header' => "[site]\nTest street 1",
+      'pdf_header_center' => "Test street 1\n1000 Test town",
+      'pdf_header_logo_position' => 'center',
+      // A checkbox submitted programmatically is unchecked with NULL.
+      'pdf_footer_line' => NULL,
       // The upload widget passes the file IDs this way.
-      'pdf_logo' => ['fids' => (string) $logo->id()],
+      'pdf_header_logo' => ['fids' => (string) $logo->id()],
     ]);
     self::assertSame([], $form_state->getErrors());
     self::assertSame('letter', $this->storedSetting('pdf_page_size'));
     self::assertSame('#336699', $this->storedSetting('pdf_accent_color'));
-    self::assertSame((int) $logo->id(), $this->storedSetting('pdf_logo'));
+    self::assertSame('center', $this->storedSetting('pdf_header_logo_position'));
+    self::assertFalse($this->storedSetting('pdf_footer_line'));
+    self::assertSame((int) $logo->id(), $this->storedSetting('pdf_header_logo'));
+    self::assertSame(0, $this->storedSetting('pdf_footer_logo'));
     $logo = File::load($logo->id());
     self::assertInstanceOf(File::class, $logo);
     self::assertTrue($logo->isPermanent());
-    self::assertNotEmpty(\Drupal::service('file.usage')->listUsage($logo)['webform_handoff'] ?? []);
+    $usage = \Drupal::service('file.usage')->listUsage($logo)['webform_handoff'] ?? [];
+    self::assertIsArray($usage);
+    $usage = $usage['webform_handoff_settings'] ?? [];
+    self::assertIsArray($usage);
+    self::assertArrayHasKey('pdf_header_logo', $usage);
 
-    // An image with transparency is refused.
+    // An image with transparency is refused, as logo or background.
     $transparent = $this->createImage('transparent.png', PdfFixtures::decode(PdfFixtures::PNG_RGBA));
-    $form_state = $this->submit(['pdf_logo' => ['fids' => (string) $transparent->id()]]);
-    self::assertArrayHasKey('pdf_logo', $form_state->getErrors());
+    $form_state = $this->submit([
+      'pdf_footer_logo' => ['fids' => (string) $transparent->id()],
+      'pdf_background' => ['fids' => (string) $transparent->id()],
+    ]);
+    self::assertArrayHasKey('pdf_footer_logo', $form_state->getErrors());
+    self::assertArrayHasKey('pdf_background', $form_state->getErrors());
   }
 
   /**
@@ -162,8 +176,14 @@ final class SettingsFormTest extends KernelTestBase {
       'alert_body',
       'pdf_page_size',
       'pdf_accent_color',
-      'pdf_header',
-      'pdf_footer',
+      'pdf_header_left',
+      'pdf_header_center',
+      'pdf_header_right',
+      'pdf_header_logo_position',
+      'pdf_footer_left',
+      'pdf_footer_center',
+      'pdf_footer_right',
+      'pdf_footer_logo_position',
     ];
     foreach ($keys as $key) {
       $value = $config->get($key);
@@ -171,7 +191,12 @@ final class SettingsFormTest extends KernelTestBase {
     }
     $defaults['pdf_margin'] = '20';
     $defaults['pdf_font_size'] = '11';
-    $defaults['pdf_logo_width'] = '40';
+    $defaults['pdf_content_top'] = '0';
+    $defaults['pdf_content_bottom'] = '0';
+    $defaults['pdf_header_logo_width'] = '40';
+    $defaults['pdf_footer_logo_width'] = '15';
+    $defaults['pdf_header_line'] = 1;
+    $defaults['pdf_footer_line'] = 1;
     $defaults['retention_days'] = '365';
     $defaults['contact_details'] = '';
     $defaults['alert_recipients'] = '';

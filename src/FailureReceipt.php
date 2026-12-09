@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\webform_handoff;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\State\StateInterface;
@@ -55,6 +56,11 @@ final class FailureReceipt {
   private const BLACK = [0, 0, 0];
 
   /**
+   * The zones of the header and the footer.
+   */
+  public const ZONES = ['left', 'center', 'right'];
+
+  /**
    * The writer of the document being built.
    */
   private PdfWriter $writer;
@@ -75,16 +81,31 @@ final class FailureReceipt {
   private float $contentWidth = 0;
 
   /**
+   * The top of the content on the following pages.
+   */
+  private float $top = 0;
+
+  /**
    * The lowest position of the content, above the footer.
    */
   private float $bottom = 0;
 
   /**
-   * The footer lines.
-   *
-   * @var list<string>
+   * The background image, drawn on every page.
    */
-  private array $footer = [];
+  private ?PdfImage $background = NULL;
+
+  /**
+   * The footer, drawn on every page.
+   *
+   * @var array{height: float, zones: list<array{x: float, width: float, align: string, logo: ?\Drupal\webform_handoff\Pdf\PdfImage, logo_width: float, logo_height: float, lines: list<string>, size: float, height: float}>}
+   */
+  private array $footer = ['height' => 0, 'zones' => []];
+
+  /**
+   * Whether a line is drawn above the footer.
+   */
+  private bool $footerLine = FALSE;
 
   /**
    * The base font size.
@@ -156,18 +177,38 @@ final class FailureReceipt {
     $margin = $this->integer($config->get('pdf_margin'), 20, 5, 50) * self::MM;
     $this->fontSize = $this->integer($config->get('pdf_font_size'), 11, 8, 16);
     $this->accent = self::parseColor($this->string($config->get('pdf_accent_color'))) ?? self::DEFAULT_ACCENT;
+    $this->background = $this->loadImage($config->get('pdf_background'));
     $this->writer = new PdfWriter($size[0], $size[1]);
     $this->left = $margin;
     $this->contentWidth = $size[0] - 2 * $margin;
-    $this->y = $margin;
+    $this->drawBackground();
 
-    // The footer is drawn on every page, at the bottom.
-    $this->footer = FontMetrics::wrap(FontMetrics::encode(strtr($this->string($config->get('pdf_footer')), $markers)), FALSE, $this->fontSize * 0.8, $this->contentWidth);
-    $this->footer = array_values(array_filter($this->footer, static fn (string $line): bool => $line !== ''));
-    $footer_height = $this->footer === [] ? 0 : count($this->footer) * $this->fontSize * 0.8 * 1.4 + 8;
-    $this->bottom = $size[1] - $margin - $footer_height - 12;
+    // The header, at the top of the first page.
+    $header = $this->band('header', $config, $markers, $this->fontSize * 0.85, 30 * self::MM);
+    $this->drawBand($header, $margin);
+    $this->y = $margin + $header['height'];
+    if ($header['height'] > 0 && $config->get('pdf_header_line') === TRUE) {
+      $this->y += 4 * self::MM;
+      $this->writer->line($this->left, $this->y, $this->left + $this->contentWidth, $this->y, $this->accent, 1);
+    }
+    $this->y += $header['height'] > 0 ? 8 * self::MM : 0;
+    $this->top = $margin;
+    $content_top = $this->integer($config->get('pdf_content_top'), 0, 0, 200) * self::MM;
+    if ($content_top > 0) {
+      $this->top = $content_top;
+      $this->y = $content_top;
+    }
 
-    $this->header($config->get('pdf_logo'), $this->integer($config->get('pdf_logo_width'), 40, 10, 100) * self::MM, strtr($this->string($config->get('pdf_header')), $markers));
+    // The footer, at the bottom of every page.
+    $this->footer = $this->band('footer', $config, $markers, $this->fontSize * 0.8, 20 * self::MM);
+    $this->footerLine = $this->footer['height'] > 0 && $config->get('pdf_footer_line') === TRUE;
+    $footer_top = $size[1] - $margin - $this->footer['height'];
+    $this->bottom = $this->footer['height'] > 0 ? $footer_top - 8 * self::MM : $size[1] - $margin;
+    $content_bottom = $this->integer($config->get('pdf_content_bottom'), 0, 0, 200) * self::MM;
+    if ($content_bottom > 0) {
+      $this->bottom = $size[1] - $content_bottom;
+    }
+
     $this->paragraph($this->string($config->get('failure_screen_title')), TRUE, $this->fontSize * 1.6, $this->accent);
     $this->y += $this->fontSize * 0.6;
     $this->referenceBox($reference);
@@ -186,40 +227,147 @@ final class FailureReceipt {
   }
 
   /**
-   * Draws the header: the logo, the header text and a line below.
+   * Lays out the header or the footer in three zones.
+   *
+   * Each zone holds its text and, when the logo of the band is placed in it,
+   * the logo above the text. With content on both sides of a centred zone,
+   * the three zones have the same width, so that the centre stays centred.
+   *
+   * @param string $band
+   *   The band: header or footer.
+   * @param \Drupal\Core\Config\ImmutableConfig $config
+   *   The settings.
+   * @param array<string, string> $markers
+   *   The placeholders and their values.
+   * @param float $size
+   *   The font size of the text.
+   * @param float $max_logo_height
+   *   The maximum height of the logo, in points.
+   *
+   * @return array{height: float, zones: list<array{x: float, width: float, align: string, logo: ?\Drupal\webform_handoff\Pdf\PdfImage, logo_width: float, logo_height: float, lines: list<string>, size: float, height: float}>}
+   *   The height of the band and its zones.
    */
-  private function header(mixed $logo_id, float $logo_width, string $text): void {
-    $top = $this->y;
-    $text_left = $this->left;
-    $logo_bottom = $top;
-    $logo = $this->loadLogo($logo_id);
-    if ($logo !== NULL) {
-      $height = $logo_width * $logo->height / $logo->width;
-      $max_height = 30 * self::MM;
-      if ($height > $max_height) {
-        $logo_width = $logo_width * $max_height / $height;
-        $height = $max_height;
+  private function band(string $band, ImmutableConfig $config, array $markers, float $size, float $max_logo_height): array {
+    $logo = $this->loadImage($config->get('pdf_' . $band . '_logo'));
+    $logo_zone = $this->string($config->get('pdf_' . $band . '_logo_position'));
+    if (!in_array($logo_zone, self::ZONES, TRUE)) {
+      $logo_zone = 'left';
+    }
+    $texts = [];
+    $used = [];
+    foreach (self::ZONES as $zone) {
+      $texts[$zone] = trim(strtr($this->string($config->get('pdf_' . $band . '_' . $zone)), $markers));
+      $used[$zone] = $texts[$zone] !== '' || ($logo !== NULL && $logo_zone === $zone);
+    }
+    if (!$used['left'] && !$used['center'] && !$used['right']) {
+      return ['height' => 0, 'zones' => []];
+    }
+
+    if (!$used['left'] && !$used['right']) {
+      $widths = ['left' => 0, 'center' => $this->contentWidth, 'right' => 0];
+    }
+    elseif (!$used['center']) {
+      $widths = ['left' => $this->contentWidth / 2, 'center' => 0, 'right' => $this->contentWidth / 2];
+    }
+    else {
+      $third = $this->contentWidth / 3;
+      $widths = ['left' => $third, 'center' => $third, 'right' => $third];
+    }
+    $positions = [
+      'left' => $this->left,
+      'center' => $this->left + ($this->contentWidth - $widths['center']) / 2,
+      'right' => $this->left + $this->contentWidth - $widths['right'],
+    ];
+
+    $zones = [];
+    $height = 0;
+    foreach (self::ZONES as $zone) {
+      if (!$used[$zone]) {
+        continue;
       }
-      $this->writer->image($logo, $this->left, $top, $logo_width, $height);
-      $logo_bottom = $top + $height;
-      $text_left = $this->left + $logo_width + 6 * self::MM;
+      $width = $widths[$zone];
+      $zone_logo = $logo_zone === $zone ? $logo : NULL;
+      $logo_width = 0;
+      $logo_height = 0;
+      if ($zone_logo !== NULL) {
+        $logo_width = min($this->integer($config->get('pdf_' . $band . '_logo_width'), 40, 5, 150) * self::MM, $width);
+        $logo_height = $logo_width * $zone_logo->height / $zone_logo->width;
+        if ($logo_height > $max_logo_height) {
+          $logo_width *= $max_logo_height / $logo_height;
+          $logo_height = $max_logo_height;
+        }
+      }
+      $lines = $texts[$zone] === '' ? [] : FontMetrics::wrap(FontMetrics::encode($texts[$zone]), FALSE, $size, $width);
+      $gap = $logo_height > 0 && $lines !== [] ? 2 * self::MM : 0;
+      $zone_height = $logo_height + $gap + count($lines) * $size * 1.4;
+      $height = max($height, $zone_height);
+      $zones[] = [
+        'x' => $positions[$zone],
+        'width' => $width,
+        'align' => $zone,
+        'logo' => $zone_logo,
+        'logo_width' => $logo_width,
+        'logo_height' => $logo_height,
+        'lines' => $lines,
+        'size' => $size,
+        'height' => $zone_height,
+      ];
     }
-    $lines = array_values(array_filter(
-      FontMetrics::wrap(FontMetrics::encode(trim($text)), FALSE, $this->fontSize * 0.9, $this->left + $this->contentWidth - $text_left),
-      static fn (string $line): bool => $line !== '',
-    ));
-    $line_height = $this->fontSize * 0.9 * 1.4;
-    $text_bottom = $top;
-    foreach ($lines as $index => $line) {
-      $text_bottom = $top + ($index + 1) * $line_height;
-      $this->writer->text($text_left, $text_bottom - $line_height * 0.3, $line, $index === 0, $this->fontSize * 0.9, $index === 0 ? self::BLACK : self::GREY);
+    return ['height' => $height, 'zones' => $zones];
+  }
+
+  /**
+   * Draws a header or footer band.
+   *
+   * @param array{height: float, zones: list<array{x: float, width: float, align: string, logo: ?\Drupal\webform_handoff\Pdf\PdfImage, logo_width: float, logo_height: float, lines: list<string>, size: float, height: float}>} $band
+   *   The band, from band().
+   * @param float $top
+   *   The top of the band, from the top of the page.
+   * @param bool $middle
+   *   Whether the zones are centred vertically in the band, instead of
+   *   aligned at its top.
+   */
+  private function drawBand(array $band, float $top, bool $middle = FALSE): void {
+    foreach ($band['zones'] as $zone) {
+      $y = $middle ? $top + ($band['height'] - $zone['height']) / 2 : $top;
+      if ($zone['logo'] !== NULL) {
+        $this->writer->image($zone['logo'], $this->align($zone, $zone['logo_width']), $y, $zone['logo_width'], $zone['logo_height']);
+        $y += $zone['logo_height'] + ($zone['lines'] !== [] ? 2 * self::MM : 0);
+      }
+      $line_height = $zone['size'] * 1.4;
+      foreach ($zone['lines'] as $line) {
+        $y += $line_height;
+        if ($line !== '') {
+          $width = FontMetrics::width($line, FALSE, $zone['size']);
+          $this->writer->text($this->align($zone, $width), $y - $line_height * 0.3, $line, FALSE, $zone['size'], self::GREY);
+        }
+      }
     }
-    if ($logo === NULL && $lines === []) {
-      return;
+  }
+
+  /**
+   * Returns the left position of an element aligned in its zone.
+   *
+   * @param array{x: float, width: float, align: string} $zone
+   *   The zone.
+   * @param float $width
+   *   The width of the element.
+   */
+  private function align(array $zone, float $width): float {
+    return match ($zone['align']) {
+      'center' => $zone['x'] + ($zone['width'] - $width) / 2,
+      'right' => $zone['x'] + $zone['width'] - $width,
+      default => $zone['x'],
+    };
+  }
+
+  /**
+   * Draws the background image of the current page.
+   */
+  private function drawBackground(): void {
+    if ($this->background !== NULL) {
+      $this->writer->image($this->background, 0, 0, $this->writer->width, $this->writer->height);
     }
-    $this->y = max($logo_bottom, $text_bottom) + 4 * self::MM;
-    $this->writer->line($this->left, $this->y, $this->left + $this->contentWidth, $this->y, $this->accent, 1);
-    $this->y += 8 * self::MM;
   }
 
   /**
@@ -270,29 +418,28 @@ final class FailureReceipt {
     }
     $this->drawFooter();
     $this->writer->addPage();
-    $this->y = $this->left;
+    $this->drawBackground();
+    $this->y = $this->top;
   }
 
   /**
    * Draws the footer of the current page.
    */
   private function drawFooter(): void {
-    if ($this->footer === []) {
+    if ($this->footer['height'] <= 0) {
       return;
     }
-    $size = $this->fontSize * 0.8;
-    $line_height = $size * 1.4;
-    $top = $this->writer->height - $this->left - count($this->footer) * $line_height;
-    $this->writer->line($this->left, $top - 6, $this->left + $this->contentWidth, $top - 6, $this->accent, 0.5);
-    foreach ($this->footer as $index => $line) {
-      $this->writer->text($this->left, $top + ($index + 1) * $line_height - $line_height * 0.25, $line, FALSE, $size, self::GREY);
+    $top = $this->writer->height - $this->left - $this->footer['height'];
+    if ($this->footerLine) {
+      $this->writer->line($this->left, $top - 4 * self::MM, $this->left + $this->contentWidth, $top - 4 * self::MM, $this->accent, 0.5);
     }
+    $this->drawBand($this->footer, $top, TRUE);
   }
 
   /**
-   * Loads the logo, or returns NULL when there is none or it is unusable.
+   * Loads an image of the settings, or returns NULL when it is unusable.
    */
-  private function loadLogo(mixed $file_id): ?PdfImage {
+  private function loadImage(mixed $file_id): ?PdfImage {
     if (!is_numeric($file_id) || (int) $file_id <= 0) {
       return NULL;
     }

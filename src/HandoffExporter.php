@@ -81,7 +81,11 @@ final class HandoffExporter {
       if ($format === 'csv') {
         $values = [];
         foreach ($row as $value) {
-          $values[] = is_bool($value) ? ($value ? '1' : '0') : (string) $value;
+          $values[] = match (TRUE) {
+            is_bool($value) => $value ? '1' : '0',
+            $value === NULL => '',
+            default => (string) $value,
+          };
         }
         fputcsv($stream, $values, ',', '"', '');
       }
@@ -99,8 +103,8 @@ final class HandoffExporter {
   /**
    * Returns the exported values of a record.
    *
-   * @return array<string, string|int|bool>
-   *   The values, keyed by column. Dates are in ISO 8601, empty when unset.
+   * @return array<string, string|int|bool|null>
+   *   The values, keyed by column. Dates are in ISO 8601, NULL when unset.
    */
   public function row(Handoff $record): array {
     $files = $record->getFileOutcomes();
@@ -157,10 +161,10 @@ final class HandoffExporter {
   }
 
   /**
-   * Formats a timestamp in ISO 8601 (UTC), or returns an empty string.
+   * Formats a timestamp in ISO 8601 (UTC), or returns NULL.
    */
-  private function date(?int $timestamp): string {
-    return $timestamp === NULL ? '' : gmdate('Y-m-d\TH:i:s\Z', $timestamp);
+  private function date(?int $timestamp): ?string {
+    return $timestamp === NULL ? NULL : gmdate('Y-m-d\TH:i:s\Z', $timestamp);
   }
 
 }

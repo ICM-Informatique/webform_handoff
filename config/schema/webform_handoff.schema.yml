@@ -26,18 +26,57 @@ webform_handoff.settings:
     pdf_accent_color:
       type: color_hex
       label: 'Accent colour of the PDF receipt'
-    pdf_logo:
+    pdf_background:
       type: integer
-      label: 'File ID of the logo of the PDF receipt'
-    pdf_logo_width:
+      label: 'File ID of the background of the PDF receipt'
+    pdf_content_top:
       type: integer
-      label: 'Width of the logo of the PDF receipt, in millimetres'
-    pdf_header:
+      label: 'Top of the content of the PDF receipt, in mm (0 = automatic)'
+    pdf_content_bottom:
+      type: integer
+      label: 'Bottom of the content of the PDF receipt, in mm (0 = automatic)'
+    pdf_header_left:
       type: text
-      label: 'Header of the PDF receipt'
-    pdf_footer:
+      label: 'Text of the left zone of the header of the PDF receipt'
+    pdf_header_center:
       type: text
-      label: 'Footer of the PDF receipt'
+      label: 'Text of the centre zone of the header of the PDF receipt'
+    pdf_header_right:
+      type: text
+      label: 'Text of the right zone of the header of the PDF receipt'
+    pdf_header_logo:
+      type: integer
+      label: 'File ID of the logo of the header of the PDF receipt'
+    pdf_header_logo_position:
+      type: string
+      label: 'Zone of the logo of the header of the PDF receipt'
+    pdf_header_logo_width:
+      type: integer
+      label: 'Width of the header logo of the PDF receipt, in mm'
+    pdf_header_line:
+      type: boolean
+      label: 'Line below the header of the PDF receipt'
+    pdf_footer_left:
+      type: text
+      label: 'Text of the left zone of the footer of the PDF receipt'
+    pdf_footer_center:
+      type: text
+      label: 'Text of the centre zone of the footer of the PDF receipt'
+    pdf_footer_right:
+      type: text
+      label: 'Text of the right zone of the footer of the PDF receipt'
+    pdf_footer_logo:
+      type: integer
+      label: 'File ID of the logo of the footer of the PDF receipt'
+    pdf_footer_logo_position:
+      type: string
+      label: 'Zone of the logo of the footer of the PDF receipt'
+    pdf_footer_logo_width:
+      type: integer
+      label: 'Width of the footer logo of the PDF receipt, in mm'
+    pdf_footer_line:
+      type: boolean
+      label: 'Line above the footer of the PDF receipt'
     visitor_failure_subject:
       type: label
       label: 'Subject of the failure email to the visitor'

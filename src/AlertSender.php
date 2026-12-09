@@ -99,6 +99,7 @@ final class AlertSender {
     if ($sent) {
       $record->set('alert_status', Handoff::ALERT_SENT);
       $record->set('alert_sent', $now);
+      $this->logger->info('The alert for the submission @reference was sent.', ['@reference' => $record->getReference()]);
     }
     $record->save();
     return $sent;

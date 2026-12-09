@@ -79,6 +79,9 @@ final class ExportTest extends KernelTestBase {
     self::assertSame('WH-BBBB-BBBB', $data[1]['reference']);
     self::assertTrue($data[1]['visitor_notice_shown']);
     self::assertSame(2, $data[1]['alert_attempts']);
+    // Unset dates are NULL in JSON.
+    self::assertIsArray($data[0]);
+    self::assertNull($data[0]['alert_sent']);
 
     // An empty export is a valid, empty list.
     foreach (\Drupal::entityTypeManager()->getStorage('webform_handoff')->loadMultiple() as $record) {

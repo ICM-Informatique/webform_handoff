@@ -9,6 +9,7 @@ use Drupal\Tests\webform_handoff\Unit\Pdf\PdfFixtures;
 use Drupal\file\Entity\File;
 use Drupal\webform_handoff\FailureReceipt;
 use Drupal\webform_handoff\Hook\HandoffHooks;
+use Drupal\webform_handoff\Pdf\FontMetrics;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -46,7 +47,9 @@ final class FailureReceiptTest extends KernelTestBase {
     self::assertStringContainsString('/MediaBox [0 0 595.28 841.89]', $pdf);
     // Default header and footer, with their placeholders replaced.
     self::assertStringContainsString('(Test pharmacy) Tj', $pdf);
-    self::assertStringContainsString('(Test pharmacy - WH-AAAA-BBBB - ', $pdf);
+    self::assertStringContainsString('(WH-AAAA-BBBB - ', $pdf);
+    // A line below the header and a line above the footer.
+    self::assertSame(2, substr_count($pdf, ' l S'));
     self::assertStringContainsString('(Your request could not be transmitted) Tj', $pdf);
     self::assertStringContainsString('(WH-AAAA-BBBB) Tj', $pdf);
     self::assertStringContainsString('(Date of the attempt: ', $pdf);
@@ -60,32 +63,66 @@ final class FailureReceiptTest extends KernelTestBase {
    * Tests the settings of the receipt: page size, colour, logo, texts.
    */
   public function testSettings(): void {
-    $uri = 'public://logo.png';
-    file_put_contents($uri, PdfFixtures::decode(PdfFixtures::PNG_RGB));
-    $logo = File::create(['uri' => $uri, 'filename' => 'logo.png', 'status' => 1]);
-    $logo->save();
+    $logo = $this->createImage('logo.png');
+    $emblem = $this->createImage('emblem.png');
     $this->config('webform_handoff.settings')
       ->set('pdf_page_size', 'letter')
       ->set('pdf_accent_color', '#FF0000')
-      ->set('pdf_logo', (int) $logo->id())
-      ->set('pdf_header', "[site]\nTest street 1")
-      ->set('pdf_footer', 'Receipt [reference]')
+      ->set('pdf_header_logo', (int) $logo->id())
+      ->set('pdf_header_logo_position', 'center')
+      ->set('pdf_header_left', '')
+      ->set('pdf_header_center', "Test street 1\n1000 Test town")
+      ->set('pdf_header_line', FALSE)
+      ->set('pdf_footer_logo', (int) $emblem->id())
+      ->set('pdf_footer_logo_position', 'center')
+      ->set('pdf_footer_left', 'Receipt [reference]')
+      ->set('pdf_footer_right', '[site]')
+      ->set('pdf_footer_line', FALSE)
       ->save();
 
     $pdf = $this->build();
     self::assertStringContainsString('/MediaBox [0 0 612 792]', $pdf);
-    self::assertSame(1, substr_count($pdf, '/Subtype /Image'));
-    self::assertStringContainsString('/Im1 Do', $pdf);
-    self::assertStringContainsString('(Test street 1) Tj', $pdf);
+    self::assertSame(2, substr_count($pdf, '/Subtype /Image'));
     self::assertStringContainsString('(Receipt WH-AAAA-BBBB) Tj', $pdf);
+    self::assertStringContainsString('(Test pharmacy) Tj', $pdf);
+    // No separation line.
+    self::assertSame(0, substr_count($pdf, ' l S'));
     // The accent colour is used for the title.
     self::assertStringContainsString('1 0 0 rg', $pdf);
+    // The text of the centre zone is centred on the page.
+    self::assertSame(1, preg_match('/ ([\d.]+) [\d.]+ Td \(Test street 1\) Tj/', $pdf, $matches));
+    $width = FontMetrics::width('Test street 1', FALSE, 11 * 0.85);
+    self::assertEqualsWithDelta(306, (float) $matches[1] + $width / 2, 0.1);
 
-    // A logo that cannot be read is left out: the receipt is still built.
-    file_put_contents($uri, 'not an image');
+    // An image that cannot be read is left out: the receipt is still built.
+    file_put_contents('public://logo.png', 'not an image');
     $pdf = $this->build();
-    self::assertStringNotContainsString('/Subtype /Image', $pdf);
+    self::assertSame(1, substr_count($pdf, '/Subtype /Image'));
     self::assertStringContainsString('(WH-AAAA-BBBB) Tj', $pdf);
+  }
+
+  /**
+   * Tests the background, drawn on every page, and the content limits.
+   */
+  public function testBackground(): void {
+    $background = $this->createImage('background.png');
+    $this->config('webform_handoff.settings')
+      ->set('pdf_background', (int) $background->id())
+      ->set('pdf_content_top', 60)
+      ->set('pdf_content_bottom', 40)
+      ->set('failure_screen_message', str_repeat('A long message to fill the page. ', 400))
+      ->save();
+
+    $pdf = $this->build();
+    self::assertSame(1, preg_match('/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/', $pdf, $matches));
+    $pages = (int) $matches[1];
+    self::assertGreaterThan(1, $pages);
+    // The background covers the whole page, on every page.
+    self::assertSame($pages, substr_count($pdf, 'q 595.28 0 0 841.89 0 0 cm /Im1 Do Q'));
+    // The title starts at the top of the content: 60 mm from the top.
+    self::assertSame(1, preg_match('/ [\d.]+ ([\d.]+) Td \(Your request could not be transmitted\) Tj/', $pdf, $title));
+    self::assertLessThan(841.89 - 60 * 72 / 25.4, (float) $title[1]);
+    self::assertGreaterThan(841.89 - 75 * 72 / 25.4, (float) $title[1]);
   }
 
   /**
@@ -94,7 +131,7 @@ final class FailureReceiptTest extends KernelTestBase {
   public function testPageBreak(): void {
     $this->config('webform_handoff.settings')
       ->set('failure_screen_message', str_repeat('A long message to fill the page. ', 400))
-      ->set('pdf_footer', 'Footer line')
+      ->set('pdf_footer_left', 'Footer line')
       ->save();
     $pdf = $this->build();
     self::assertSame(1, preg_match('/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/', $pdf, $matches));
@@ -102,6 +139,17 @@ final class FailureReceiptTest extends KernelTestBase {
     self::assertGreaterThan(1, $pages);
     // The footer is drawn once on every page.
     self::assertSame($pages, substr_count($pdf, '(Footer line) Tj'));
+  }
+
+  /**
+   * Creates a permanent image file.
+   */
+  private function createImage(string $name): File {
+    $uri = 'public://' . $name;
+    file_put_contents($uri, PdfFixtures::decode(PdfFixtures::PNG_RGB));
+    $file = File::create(['uri' => $uri, 'filename' => $name, 'status' => 1]);
+    $file->save();
+    return $file;
   }
 
   /**

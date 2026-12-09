@@ -11,6 +11,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\State\StateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\file\FileInterface;
 use Drupal\file\FileUsage\FileUsageInterface;
 use Drupal\webform_handoff\AlertSender;
@@ -33,6 +34,11 @@ final class SettingsForm extends ConfigFormBase {
    * The configuration name.
    */
   private const CONFIG = 'webform_handoff.settings';
+
+  /**
+   * The settings that hold an image of the PDF receipt.
+   */
+  public const IMAGES = ['pdf_background', 'pdf_header_logo', 'pdf_footer_logo'];
 
   /**
    * Constructs a SettingsForm.
@@ -201,12 +207,22 @@ final class SettingsForm extends ConfigFormBase {
       '#config_target' => self::CONFIG . ':alert_body',
     ];
 
+    $markers = $this->t('Available placeholders: @placeholders.', ['@placeholders' => '[site], [reference], [date]']);
+    $zones = [
+      'left' => $this->t('Left'),
+      'center' => $this->t('Centre'),
+      'right' => $this->t('Right'),
+    ];
     $form['pdf'] = [
       '#type' => 'details',
       '#title' => $this->t('PDF receipt'),
       '#description' => $this->t('The visitor can save the failure screen as a PDF receipt. It contains the reference, the date of the attempt, the failure texts and the contact details, and no personal data.'),
     ];
-    $form['pdf']['pdf_page_size'] = [
+    $form['pdf']['page'] = [
+      '#type' => 'fieldset',
+      '#title' => $this->t('Page'),
+    ];
+    $form['pdf']['page']['pdf_page_size'] = [
       '#type' => 'select',
       '#title' => $this->t('Page size'),
       '#options' => [
@@ -215,7 +231,7 @@ final class SettingsForm extends ConfigFormBase {
       ],
       '#config_target' => self::CONFIG . ':pdf_page_size',
     ];
-    $form['pdf']['pdf_margin'] = [
+    $form['pdf']['page']['pdf_margin'] = [
       '#type' => 'number',
       '#title' => $this->t('Margins'),
       '#min' => 5,
@@ -223,7 +239,7 @@ final class SettingsForm extends ConfigFormBase {
       '#field_suffix' => $this->t('mm'),
       '#config_target' => self::CONFIG . ':pdf_margin',
     ];
-    $form['pdf']['pdf_font_size'] = [
+    $form['pdf']['page']['pdf_font_size'] = [
       '#type' => 'number',
       '#title' => $this->t('Font size'),
       '#min' => 8,
@@ -231,49 +247,102 @@ final class SettingsForm extends ConfigFormBase {
       '#field_suffix' => $this->t('pt'),
       '#config_target' => self::CONFIG . ':pdf_font_size',
     ];
-    $form['pdf']['pdf_accent_color'] = [
+    $form['pdf']['page']['pdf_accent_color'] = [
       '#type' => 'color',
       '#title' => $this->t('Accent colour'),
       '#description' => $this->t('Used for the title, the frame of the reference and the lines.'),
       '#config_target' => self::CONFIG . ':pdf_accent_color',
     ];
-    $logo = $this->config(self::CONFIG)->get('pdf_logo');
-    $form['pdf']['pdf_logo'] = [
+    $form['pdf']['page']['pdf_background'] = $this->imageElement(
+      'pdf_background',
+      $this->t('Background'),
+      $this->t('Optional letterhead drawn on the whole page, for example a scan of the printed letterhead. JPEG, or PNG without transparency, 3 MB at most, with the proportions of the page.'),
+      3,
+    );
+    $form['pdf']['page']['pdf_content_top'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Top of the content'),
+      '#description' => $this->t('Distance from the top of the page to the content, to leave room for the background. 0 places the content below the header.'),
+      '#min' => 0,
+      '#max' => 200,
+      '#field_suffix' => $this->t('mm'),
+      '#config_target' => self::CONFIG . ':pdf_content_top',
+    ];
+    $form['pdf']['page']['pdf_content_bottom'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Bottom of the content'),
+      '#description' => $this->t('Distance from the bottom of the page to the end of the content. 0 stops the content above the footer.'),
+      '#min' => 0,
+      '#max' => 200,
+      '#field_suffix' => $this->t('mm'),
+      '#config_target' => self::CONFIG . ':pdf_content_bottom',
+    ];
+
+    foreach (['header' => $this->t('Header'), 'footer' => $this->t('Footer')] as $band => $title) {
+      $form['pdf'][$band] = [
+        '#type' => 'fieldset',
+        '#title' => $title,
+        '#description' => $band === 'header'
+          ? $this->t('Shown at the top of the first page, in three zones. @placeholders', ['@placeholders' => $markers])
+          : $this->t('Shown at the bottom of every page, in three zones. @placeholders', ['@placeholders' => $markers]),
+      ];
+      foreach ($zones as $zone => $label) {
+        $form['pdf'][$band]['pdf_' . $band . '_' . $zone] = [
+          '#type' => 'textarea',
+          '#title' => $this->t('@zone zone', ['@zone' => $label]),
+          '#rows' => 2,
+          '#config_target' => self::CONFIG . ':pdf_' . $band . '_' . $zone,
+        ];
+      }
+      $form['pdf'][$band]['pdf_' . $band . '_logo'] = $this->imageElement(
+        'pdf_' . $band . '_logo',
+        $this->t('Logo'),
+        $this->t('JPEG, or PNG without transparency, 1 MB at most. Shown above the text of its zone.'),
+        1,
+      );
+      $form['pdf'][$band]['pdf_' . $band . '_logo_position'] = [
+        '#type' => 'radios',
+        '#title' => $this->t('Zone of the logo'),
+        '#options' => $zones,
+        '#config_target' => self::CONFIG . ':pdf_' . $band . '_logo_position',
+      ];
+      $form['pdf'][$band]['pdf_' . $band . '_logo_width'] = [
+        '#type' => 'number',
+        '#title' => $this->t('Logo width'),
+        '#min' => 5,
+        '#max' => 150,
+        '#field_suffix' => $this->t('mm'),
+        '#config_target' => self::CONFIG . ':pdf_' . $band . '_logo_width',
+      ];
+      $form['pdf'][$band]['pdf_' . $band . '_line'] = [
+        '#type' => 'checkbox',
+        '#title' => $band === 'header' ? $this->t('Line below the header') : $this->t('Line above the footer'),
+        '#config_target' => self::CONFIG . ':pdf_' . $band . '_line',
+      ];
+    }
+
+    return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * Builds the upload element of an image of the receipt.
+   *
+   * @return array<string, mixed>
+   *   The form element.
+   */
+  private function imageElement(string $key, TranslatableMarkup $title, TranslatableMarkup $description, int $megabytes): array {
+    $file_id = $this->config(self::CONFIG)->get($key);
+    return [
       '#type' => 'managed_file',
-      '#title' => $this->t('Logo'),
-      '#description' => $this->t('JPEG or PNG image without transparency, 1 MB at most. Shown at the top left of the receipt.'),
+      '#title' => $title,
+      '#description' => $description,
       '#upload_location' => 'public://webform_handoff',
       '#upload_validators' => [
         'FileExtension' => ['extensions' => 'png jpg jpeg'],
-        'FileSizeLimit' => ['fileLimit' => 1048576],
+        'FileSizeLimit' => ['fileLimit' => $megabytes * 1048576],
       ],
-      '#default_value' => is_numeric($logo) && (int) $logo > 0 ? [(int) $logo] : [],
+      '#default_value' => is_numeric($file_id) && (int) $file_id > 0 ? [(int) $file_id] : [],
     ];
-    $form['pdf']['pdf_logo_width'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Logo width'),
-      '#min' => 10,
-      '#max' => 100,
-      '#field_suffix' => $this->t('mm'),
-      '#config_target' => self::CONFIG . ':pdf_logo_width',
-    ];
-    $markers = $this->t('Available placeholders: @placeholders.', ['@placeholders' => '[site], [reference], [date]']);
-    $form['pdf']['pdf_header'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('Header'),
-      '#description' => $this->t('Shown next to the logo. The first line is bold. @placeholders', ['@placeholders' => $markers]),
-      '#rows' => 3,
-      '#config_target' => self::CONFIG . ':pdf_header',
-    ];
-    $form['pdf']['pdf_footer'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('Footer'),
-      '#description' => $this->t('Shown at the bottom of every page. @placeholders', ['@placeholders' => $markers]),
-      '#rows' => 2,
-      '#config_target' => self::CONFIG . ':pdf_footer',
-    ];
-
-    return parent::buildForm($form, $form_state);
   }
 
   /**
@@ -302,15 +371,18 @@ final class SettingsForm extends ConfigFormBase {
       $form_state->setErrorByName('pdf_accent_color', $this->t('The accent colour must be written as #RRGGBB.'));
     }
 
-    $logo = $this->logoFile($form_state->getValue('pdf_logo'));
-    if ($logo !== NULL) {
-      $uri = $logo->getFileUri();
+    foreach (self::IMAGES as $key) {
+      $image = $this->imageFile($form_state->getValue($key));
+      if ($image === NULL) {
+        continue;
+      }
+      $uri = $image->getFileUri();
       $content = is_string($uri) && is_file($uri) ? file_get_contents($uri) : FALSE;
       try {
         PdfImage::fromString(is_string($content) ? $content : '');
       }
       catch (\InvalidArgumentException) {
-        $form_state->setErrorByName('pdf_logo', $this->t('The logo must be a JPEG image, or a PNG image without transparency, palette or interlacing.'));
+        $form_state->setErrorByName($key, $this->t('The image must be a JPEG image, or a PNG image without transparency, palette or interlacing.'));
       }
     }
 
@@ -333,14 +405,16 @@ final class SettingsForm extends ConfigFormBase {
     $contact = $form_state->getValue('contact_details');
     $this->state->set(HandoffHooks::STATE_CONTACT, is_string($contact) ? trim($contact) : '');
     $this->state->set(AlertSender::STATE_RECIPIENTS, implode(', ', $this->splitRecipients($form_state->getValue('alert_recipients'))));
-    $this->saveLogo($this->logoFile($form_state->getValue('pdf_logo')));
+    foreach (self::IMAGES as $key) {
+      $this->saveImage($key, $this->imageFile($form_state->getValue($key)));
+    }
     parent::submitForm($form, $form_state);
   }
 
   /**
-   * Returns the logo file chosen in the form, or NULL.
+   * Returns the image file chosen in the form, or NULL.
    */
-  private function logoFile(mixed $value): ?FileInterface {
+  private function imageFile(mixed $value): ?FileInterface {
     if (is_array($value) && isset($value['fids'])) {
       $value = $value['fids'];
     }
@@ -353,21 +427,26 @@ final class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * Makes the new logo permanent and releases the previous one.
+   * Makes a new image permanent and releases the previous one.
+   *
+   * @param string $key
+   *   The setting of the image.
+   * @param \Drupal\file\FileInterface|null $image
+   *   The chosen image, or NULL for none.
    */
-  private function saveLogo(?FileInterface $logo): void {
+  private function saveImage(string $key, ?FileInterface $image): void {
     $config = $this->config(self::CONFIG);
-    $previous = $this->logoFile($config->get('pdf_logo'));
-    $new_id = $logo === NULL ? 0 : (int) $logo->id();
+    $previous = $this->imageFile($config->get($key));
+    $new_id = $image === NULL ? 0 : (int) $image->id();
     if ($previous !== NULL && (int) $previous->id() !== $new_id) {
-      $this->fileUsage->delete($previous, 'webform_handoff', 'webform_handoff_settings', 'logo');
+      $this->fileUsage->delete($previous, 'webform_handoff', 'webform_handoff_settings', $key);
     }
-    if ($logo !== NULL && ($previous === NULL || (int) $previous->id() !== $new_id)) {
-      $logo->setPermanent();
-      $logo->save();
-      $this->fileUsage->add($logo, 'webform_handoff', 'webform_handoff_settings', 'logo');
+    if ($image !== NULL && ($previous === NULL || (int) $previous->id() !== $new_id)) {
+      $image->setPermanent();
+      $image->save();
+      $this->fileUsage->add($image, 'webform_handoff', 'webform_handoff_settings', $key);
     }
-    $config->set('pdf_logo', $new_id)->save();
+    $config->set($key, $new_id)->save();
   }
 
   /**
