@@ -66,6 +66,8 @@ final class FailureNotificationTest extends KernelTestBase {
     self::assertSame('owner@example.com', $alert[0]['to']);
     self::assertStringContainsString($reference, $this->text($alert[0], 'subject'));
     self::assertStringContainsString('handoff_test', $this->text($alert[0], 'body'));
+    // The email failed in the mail system: it could not be delivered.
+    self::assertStringContainsString('could not be delivered.', $this->text($alert[0], 'body'));
     foreach (['Jane', 'visitor@', 'fail@'] as $personal) {
       self::assertStringNotContainsString($personal, $this->text($alert[0], 'subject') . $this->text($alert[0], 'body'));
     }
@@ -73,6 +75,8 @@ final class FailureNotificationTest extends KernelTestBase {
     $record = $this->loadRecord($reference);
     self::assertSame(SubmissionState::STATUS_FAILED, $record->get('recipient_status')->value);
     self::assertSame(SubmissionState::STATUS_CANCELLED, $record->get('acknowledgement_status')->value);
+    self::assertSame('Failed', $record->getOptionLabel('recipient_status'));
+    self::assertSame('Cancelled', $record->getOptionLabel('acknowledgement_status'));
     self::assertSame(SubmissionState::STATUS_SENT, $record->get('visitor_failure_email')->value);
     self::assertSame(Handoff::ALERT_SENT, $record->get('alert_status')->value);
     self::assertSame(1, $this->attempts($record));

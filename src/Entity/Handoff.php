@@ -167,8 +167,25 @@ final class Handoff extends ContentEntityBase {
   public function getOptionLabel(string $field_name): string {
     $value = $this->getStringValue($field_name);
     $options = $this->getFieldDefinition($field_name)?->getSetting('allowed_values');
-    $label = is_array($options) ? ($options[$value] ?? NULL) : NULL;
-    return is_string($label) ? $label : $value;
+    if (!is_array($options) || !isset($options[$value])) {
+      return $value;
+    }
+    // The field definitions keep the labels as plain strings, so that their
+    // storage does not change with the language: they are translated here.
+    $label = match ($value) {
+      SubmissionState::STATUS_SENT => new TranslatableMarkup('Sent'),
+      SubmissionState::STATUS_FAILED => new TranslatableMarkup('Failed'),
+      SubmissionState::STATUS_NOT_SENT => new TranslatableMarkup('Not sent'),
+      SubmissionState::STATUS_CANCELLED => new TranslatableMarkup('Cancelled'),
+      SubmissionState::STATUS_NOT_CONFIGURED => new TranslatableMarkup('Not configured'),
+      self::ALERT_NOT_APPLICABLE => new TranslatableMarkup('Not applicable'),
+      self::ALERT_PENDING => new TranslatableMarkup('Pending'),
+      default => NULL,
+    };
+    if ($label !== NULL) {
+      return (string) $label;
+    }
+    return is_string($options[$value]) ? $options[$value] : $value;
   }
 
   /**

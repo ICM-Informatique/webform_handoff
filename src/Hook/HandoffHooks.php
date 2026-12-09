@@ -102,11 +102,20 @@ final class HandoffHooks {
   #[Hook('mail')]
   public function mail(string $key, array &$message, array $params): void {
     $config = $this->configFactory->get('webform_handoff.settings');
+    // The word that completes "could not be" in the alert, in the language of
+    // the email.
+    $options = [
+      'langcode' => is_string($message['langcode'] ?? NULL) ? $message['langcode'] : NULL,
+      'context' => 'Webform Handoff alert',
+    ];
+    $nature = $this->stringParam($params, 'nature') === 'not_sent'
+      ? $this->t('sent', [], $options)
+      : $this->t('delivered', [], $options);
     $replacements = [
       '[reference]' => $this->stringParam($params, 'reference'),
       '[webform]' => $this->stringParam($params, 'webform'),
       '[date]' => $this->stringParam($params, 'date'),
-      '[nature]' => $this->stringParam($params, 'nature') === 'not_sent' ? 'sent' : 'delivered',
+      '[nature]' => (string) $nature,
       '[contact]' => $this->getContactDetails(),
     ];
     $prefix = match ($key) {
