@@ -186,11 +186,52 @@ final class FailureReceiptTest extends KernelTestBase {
   }
 
   /**
-   * Creates a permanent image file.
+   * Tests the embedded fonts.
    */
-  private function createImage(string $name): File {
+  public function testFonts(): void {
+    $regular = $this->createImage('regular.ttf', PdfFixtures::decode(PdfFixtures::TTF));
+    $bold = $this->createImage('bold.woff', PdfFixtures::decode(PdfFixtures::WOFF));
+    $this->config('webform_handoff.settings')
+      ->set('pdf_font_regular', (int) $regular->id())
+      ->set('pdf_font_bold', (int) $bold->id())
+      ->save();
+    $pdf = $this->build();
+    // Two fonts are embedded, and Helvetica is no longer used.
+    self::assertSame(2, substr_count($pdf, '/FontFile2'));
+    self::assertSame(2, substr_count($pdf, '/Subtype /TrueType /BaseFont /WebformHandoffTest-Regular'));
+    self::assertStringNotContainsString('/BaseFont /Helvetica', $pdf);
+    // The text is still written in the WinAnsi encoding.
+    self::assertStringContainsString('(WH-AAAA-BBBB) Tj', $pdf);
+
+    // Without a bold font, the regular font is embedded once for both.
+    $this->config('webform_handoff.settings')->set('pdf_font_bold', 0)->save();
+    $pdf = $this->build();
+    self::assertSame(1, substr_count($pdf, '/FontFile2'));
+    self::assertSame(2, substr_count($pdf, '/Subtype /TrueType'));
+
+    // A bold font without a regular font is ignored.
+    $this->config('webform_handoff.settings')
+      ->set('pdf_font_regular', 0)
+      ->set('pdf_font_bold', (int) $bold->id())
+      ->save();
+    $pdf = $this->build();
+    self::assertStringNotContainsString('/FontFile2', $pdf);
+    self::assertStringContainsString('/BaseFont /Helvetica-Bold', $pdf);
+
+    // A font that cannot be read is replaced by Helvetica.
+    file_put_contents('public://regular.ttf', 'not a font');
+    $this->config('webform_handoff.settings')->set('pdf_font_regular', (int) $regular->id())->save();
+    $pdf = $this->build();
+    self::assertStringNotContainsString('/FontFile2', $pdf);
+    self::assertStringContainsString('/BaseFont /Helvetica ', $pdf);
+  }
+
+  /**
+   * Creates a permanent file, by default an image.
+   */
+  private function createImage(string $name, ?string $content = NULL): File {
     $uri = 'public://' . $name;
-    file_put_contents($uri, PdfFixtures::decode(PdfFixtures::PNG_RGB));
+    file_put_contents($uri, $content ?? PdfFixtures::decode(PdfFixtures::PNG_RGB));
     $file = File::create(['uri' => $uri, 'filename' => $name, 'status' => 1]);
     $file->save();
     return $file;

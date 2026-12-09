@@ -114,4 +114,23 @@ final class PostUpdateTest extends KernelTestBase {
     self::assertSame('', $settings['pdf_note']);
   }
 
+  /**
+   * Tests that the fonts of the receipt get their default settings.
+   */
+  public function testPdfFonts(): void {
+    $storage = \Drupal::service('config.storage');
+    $data = $storage->read('webform_handoff.settings');
+    self::assertIsArray($data);
+    unset($data['pdf_font_regular'], $data['pdf_font_bold']);
+    $storage->write('webform_handoff.settings', $data);
+    \Drupal::configFactory()->reset('webform_handoff.settings');
+
+    \Drupal::moduleHandler()->loadInclude('webform_handoff', 'php', 'webform_handoff.post_update');
+    webform_handoff_post_update_pdf_fonts();
+
+    $settings = $this->config('webform_handoff.settings')->getRawData();
+    self::assertSame(0, $settings['pdf_font_regular']);
+    self::assertSame(0, $settings['pdf_font_bold']);
+  }
+
 }

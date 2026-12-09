@@ -62,6 +62,23 @@ function webform_handoff_post_update_pdf_layout(): void {
  * Adds the order and the settings of the blocks of the PDF receipt.
  */
 function webform_handoff_post_update_pdf_blocks(): void {
+  _webform_handoff_add_default_settings(['pdf_blocks', 'pdf_note']);
+}
+
+/**
+ * Adds the fonts of the PDF receipt.
+ */
+function webform_handoff_post_update_pdf_fonts(): void {
+  _webform_handoff_add_default_settings(['pdf_font_regular', 'pdf_font_bold']);
+}
+
+/**
+ * Adds settings missing from the configuration, with their default values.
+ *
+ * @param list<string> $keys
+ *   The settings.
+ */
+function _webform_handoff_add_default_settings(array $keys): void {
   $config = \Drupal::configFactory()->getEditable('webform_handoff.settings');
   $path = \Drupal::service('extension.list.module')->getPath('webform_handoff') . '/config/install/webform_handoff.settings.yml';
   $content = file_get_contents($path);
@@ -69,7 +86,7 @@ function webform_handoff_post_update_pdf_blocks(): void {
   if (!is_array($defaults)) {
     return;
   }
-  foreach (['pdf_blocks', 'pdf_note'] as $key) {
+  foreach ($keys as $key) {
     if ($config->get($key) === NULL && array_key_exists($key, $defaults)) {
       $config->set($key, $defaults[$key]);
     }

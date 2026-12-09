@@ -19,6 +19,7 @@ use Drupal\webform_handoff\AlertSender;
 use Drupal\webform_handoff\FailureReceipt;
 use Drupal\webform_handoff\Hook\HandoffHooks;
 use Drupal\webform_handoff\Pdf\PdfImage;
+use Drupal\webform_handoff\Pdf\TrueTypeFont;
 use Drupal\webform_handoff\ReferenceGenerator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -40,6 +41,11 @@ final class SettingsForm extends ConfigFormBase {
    * The settings that hold an image of the PDF receipt.
    */
   public const IMAGES = ['pdf_background', 'pdf_header_logo', 'pdf_footer_logo'];
+
+  /**
+   * The settings that hold a font of the PDF receipt.
+   */
+  public const FONTS = ['pdf_font_regular', 'pdf_font_bold'];
 
   /**
    * Constructs a SettingsForm.
@@ -255,7 +261,21 @@ final class SettingsForm extends ConfigFormBase {
       '#description' => $this->t('Used for the title, the frame of the reference and the lines.'),
       '#config_target' => self::CONFIG . ':pdf_accent_color',
     ];
-    $form['pdf']['page']['pdf_background'] = $this->imageElement(
+    $form['pdf']['page']['pdf_font_regular'] = $this->fileElement(
+      'pdf_font_regular',
+      $this->t('Font'),
+      $this->t('Optional TrueType font, for example the font of the theme, in a TTF or WOFF file of 1 MB at most. Its license must allow embedding in documents. WOFF2 files and OpenType fonts with PostScript outlines are not supported. Without a font, Helvetica is used.'),
+      1,
+      'ttf woff',
+    );
+    $form['pdf']['page']['pdf_font_bold'] = $this->fileElement(
+      'pdf_font_bold',
+      $this->t('Bold font'),
+      $this->t('Used for the title, the headings and the reference, with the font above. Without a bold font, the font above is used for them.'),
+      1,
+      'ttf woff',
+    );
+    $form['pdf']['page']['pdf_background'] = $this->fileElement(
       'pdf_background',
       $this->t('Background'),
       $this->t('Optional letterhead drawn on the whole page, for example a scan of the printed letterhead. JPEG, or PNG without transparency, 3 MB at most, with the proportions of the page.'),
@@ -297,7 +317,7 @@ final class SettingsForm extends ConfigFormBase {
           '#config_target' => self::CONFIG . ':pdf_' . $band . '_' . $zone,
         ];
       }
-      $form['pdf'][$band]['pdf_' . $band . '_logo'] = $this->imageElement(
+      $form['pdf'][$band]['pdf_' . $band . '_logo'] = $this->fileElement(
         'pdf_' . $band . '_logo',
         $this->t('Logo'),
         $this->t('JPEG, or PNG without transparency, 1 MB at most. Shown above the text of its zone.'),
@@ -445,12 +465,23 @@ final class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * Builds the upload element of an image of the receipt.
+   * Builds the upload element of an image or a font of the receipt.
+   *
+   * @param string $key
+   *   The setting of the file.
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $title
+   *   The title of the element.
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $description
+   *   The description of the element.
+   * @param int $megabytes
+   *   The largest file accepted, in megabytes.
+   * @param string $extensions
+   *   The extensions accepted, separated by spaces.
    *
    * @return array<string, mixed>
    *   The form element.
    */
-  private function imageElement(string $key, TranslatableMarkup $title, TranslatableMarkup $description, int $megabytes): array {
+  private function fileElement(string $key, TranslatableMarkup $title, TranslatableMarkup $description, int $megabytes, string $extensions = 'png jpg jpeg'): array {
     $file_id = $this->config(self::CONFIG)->get($key);
     return [
       '#type' => 'managed_file',
@@ -458,7 +489,7 @@ final class SettingsForm extends ConfigFormBase {
       '#description' => $description,
       '#upload_location' => 'public://webform_handoff',
       '#upload_validators' => [
-        'FileExtension' => ['extensions' => 'png jpg jpeg'],
+        'FileExtension' => ['extensions' => $extensions],
         'FileSizeLimit' => ['fileLimit' => $megabytes * 1048576],
       ],
       '#default_value' => is_numeric($file_id) && (int) $file_id > 0 ? [(int) $file_id] : [],
@@ -492,7 +523,7 @@ final class SettingsForm extends ConfigFormBase {
     }
 
     foreach (self::IMAGES as $key) {
-      $image = $this->imageFile($form_state->getValue($key));
+      $image = $this->uploadedFile($form_state->getValue($key));
       if ($image === NULL) {
         continue;
       }
@@ -503,6 +534,21 @@ final class SettingsForm extends ConfigFormBase {
       }
       catch (\InvalidArgumentException) {
         $form_state->setErrorByName($key, $this->t('The image must be a JPEG image, or a PNG image without transparency, palette or interlacing.'));
+      }
+    }
+
+    foreach (self::FONTS as $key) {
+      $font = $this->uploadedFile($form_state->getValue($key));
+      if ($font === NULL) {
+        continue;
+      }
+      $uri = $font->getFileUri();
+      $content = is_string($uri) && is_file($uri) ? file_get_contents($uri) : FALSE;
+      try {
+        TrueTypeFont::fromString(is_string($content) ? $content : '');
+      }
+      catch (\InvalidArgumentException) {
+        $form_state->setErrorByName($key, $this->t('The font must be a TrueType font, in a TTF or WOFF file, whose license allows embedding. WOFF2 files and OpenType fonts with PostScript outlines are not supported.'));
       }
     }
 
@@ -525,8 +571,8 @@ final class SettingsForm extends ConfigFormBase {
     $contact = $form_state->getValue('contact_details');
     $this->state->set(HandoffHooks::STATE_CONTACT, is_string($contact) ? trim($contact) : '');
     $this->state->set(AlertSender::STATE_RECIPIENTS, implode(', ', $this->splitRecipients($form_state->getValue('alert_recipients'))));
-    foreach (self::IMAGES as $key) {
-      $this->saveImage($key, $this->imageFile($form_state->getValue($key)));
+    foreach ([...self::IMAGES, ...self::FONTS] as $key) {
+      $this->saveFile($key, $this->uploadedFile($form_state->getValue($key)));
     }
     $blocks = $this->blocksFromForm($form_state->getValue('pdf_blocks'));
     if ($blocks !== NULL) {
@@ -536,9 +582,9 @@ final class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * Returns the image file chosen in the form, or NULL.
+   * Returns the file chosen in the form, or NULL.
    */
-  private function imageFile(mixed $value): ?FileInterface {
+  private function uploadedFile(mixed $value): ?FileInterface {
     if (is_array($value) && isset($value['fids'])) {
       $value = $value['fids'];
     }
@@ -551,24 +597,24 @@ final class SettingsForm extends ConfigFormBase {
   }
 
   /**
-   * Makes a new image permanent and releases the previous one.
+   * Makes a new file permanent and releases the previous one.
    *
    * @param string $key
-   *   The setting of the image.
-   * @param \Drupal\file\FileInterface|null $image
-   *   The chosen image, or NULL for none.
+   *   The setting of the file.
+   * @param \Drupal\file\FileInterface|null $file
+   *   The chosen file, or NULL for none.
    */
-  private function saveImage(string $key, ?FileInterface $image): void {
+  private function saveFile(string $key, ?FileInterface $file): void {
     $config = $this->config(self::CONFIG);
-    $previous = $this->imageFile($config->get($key));
-    $new_id = $image === NULL ? 0 : (int) $image->id();
+    $previous = $this->uploadedFile($config->get($key));
+    $new_id = $file === NULL ? 0 : (int) $file->id();
     if ($previous !== NULL && (int) $previous->id() !== $new_id) {
       $this->fileUsage->delete($previous, 'webform_handoff', 'webform_handoff_settings', $key);
     }
-    if ($image !== NULL && ($previous === NULL || (int) $previous->id() !== $new_id)) {
-      $image->setPermanent();
-      $image->save();
-      $this->fileUsage->add($image, 'webform_handoff', 'webform_handoff_settings', $key);
+    if ($file !== NULL && ($previous === NULL || (int) $previous->id() !== $new_id)) {
+      $file->setPermanent();
+      $file->save();
+      $this->fileUsage->add($file, 'webform_handoff', 'webform_handoff_settings', $key);
     }
     $config->set($key, $new_id)->save();
   }

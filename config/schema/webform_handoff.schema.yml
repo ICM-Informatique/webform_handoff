@@ -26,6 +26,12 @@ webform_handoff.settings:
     pdf_accent_color:
       type: color_hex
       label: 'Accent colour of the PDF receipt'
+    pdf_font_regular:
+      type: integer
+      label: 'File ID of the font of the PDF receipt'
+    pdf_font_bold:
+      type: integer
+      label: 'File ID of the bold font of the PDF receipt'
     pdf_background:
       type: integer
       label: 'File ID of the background of the PDF receipt'

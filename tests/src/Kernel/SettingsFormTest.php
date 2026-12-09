@@ -151,6 +151,42 @@ final class SettingsFormTest extends KernelTestBase {
   }
 
   /**
+   * Tests the fonts of the receipt.
+   */
+  public function testFonts(): void {
+    // The upload widget only accepts temporary files of the current user.
+    $this->setUpCurrentUser([], ['administer webform handoff']);
+    $regular = $this->createImage('regular.ttf', PdfFixtures::decode(PdfFixtures::TTF));
+    $bold = $this->createImage('bold.woff', PdfFixtures::decode(PdfFixtures::WOFF));
+    $form_state = $this->submit([
+      'pdf_font_regular' => ['fids' => (string) $regular->id()],
+      'pdf_font_bold' => ['fids' => (string) $bold->id()],
+    ]);
+    self::assertSame([], $form_state->getErrors());
+    self::assertSame((int) $regular->id(), $this->storedSetting('pdf_font_regular'));
+    self::assertSame((int) $bold->id(), $this->storedSetting('pdf_font_bold'));
+    $regular = File::load($regular->id());
+    self::assertInstanceOf(File::class, $regular);
+    self::assertTrue($regular->isPermanent());
+    $usage = \Drupal::service('file.usage')->listUsage($regular)['webform_handoff'] ?? [];
+    self::assertIsArray($usage);
+    $usage = $usage['webform_handoff_settings'] ?? [];
+    self::assertIsArray($usage);
+    self::assertArrayHasKey('pdf_font_regular', $usage);
+
+    // A font whose license does not allow embedding is refused, as is a
+    // file that is not a font.
+    $restricted = $this->createImage('restricted.ttf', PdfFixtures::fontWithPermissions(0x0002));
+    $other = $this->createImage('other.ttf', 'not a font');
+    $form_state = $this->submit([
+      'pdf_font_regular' => ['fids' => (string) $restricted->id()],
+      'pdf_font_bold' => ['fids' => (string) $other->id()],
+    ]);
+    self::assertArrayHasKey('pdf_font_regular', $form_state->getErrors());
+    self::assertArrayHasKey('pdf_font_bold', $form_state->getErrors());
+  }
+
+  /**
    * Tests the order and the settings of the blocks of the receipt body.
    */
   public function testBodyBlocks(): void {

@@ -8,8 +8,8 @@ namespace Drupal\webform_handoff\Pdf;
  * Writes a simple PDF document: text, lines, rectangles and images.
  *
  * The document uses the standard fonts Helvetica and Helvetica-Bold, which
- * every PDF reader provides, so no font is embedded. Positions are given in
- * points from the top left corner of the page.
+ * every PDF reader provides, or embedded TrueType fonts. Positions are given
+ * in points from the top left corner of the page.
  */
 final class PdfWriter {
 
@@ -33,6 +33,13 @@ final class PdfWriter {
   private array $images = [];
 
   /**
+   * The embedded fonts of the regular and the bold text.
+   *
+   * @var array{0: ?\Drupal\webform_handoff\Pdf\TrueTypeFont, 1: ?\Drupal\webform_handoff\Pdf\TrueTypeFont}
+   */
+  private array $fonts = [NULL, NULL];
+
+  /**
    * Constructs a PdfWriter.
    *
    * @param float $width
@@ -44,6 +51,19 @@ final class PdfWriter {
     public readonly float $width,
     public readonly float $height,
   ) {}
+
+  /**
+   * Sets the embedded fonts.
+   *
+   * @param \Drupal\webform_handoff\Pdf\TrueTypeFont|null $regular
+   *   The font of the regular text, or NULL for Helvetica.
+   * @param \Drupal\webform_handoff\Pdf\TrueTypeFont|null $bold
+   *   The font of the bold text, or NULL for Helvetica-Bold. It can be the
+   *   font of the regular text: the font is then embedded once.
+   */
+  public function setFonts(?TrueTypeFont $regular, ?TrueTypeFont $bold): void {
+    $this->fonts = [$regular, $bold];
+  }
 
   /**
    * Starts a new page.
@@ -194,10 +214,9 @@ final class PdfWriter {
    */
   public function output(string $title, int $timestamp): string {
     // Object numbers: 1 catalog, 2 page tree, 3 and 4 fonts, then images,
-    // then a page and its content for each page, then the information.
+    // then the embedded fonts, then a page and its content for each page,
+    // then the information.
     $objects = [];
-    $objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-    $objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
     $number = 5;
     $image_references = '';
     foreach ($this->images as $name => $image) {
@@ -213,6 +232,29 @@ final class PdfWriter {
       $objects[$number] = $dictionary . "\nstream\n" . $image->data . "\nendstream";
       $image_references .= sprintf(' /%s %d 0 R', $name, $number);
       $number++;
+    }
+    $descriptors = [];
+    foreach ([3 => 'Helvetica', 4 => 'Helvetica-Bold'] as $id => $standard) {
+      $font = $this->fonts[$id - 3];
+      if ($font === NULL) {
+        $objects[$id] = '<< /Type /Font /Subtype /Type1 /BaseFont /' . $standard . ' /Encoding /WinAnsiEncoding >>';
+        continue;
+      }
+      $key = spl_object_id($font);
+      if (!isset($descriptors[$key])) {
+        $descriptors[$key] = $number;
+        $objects[$number] = self::fontDescriptor($font, $number + 1);
+        $objects[$number + 1] = self::fontFile($font);
+        $number += 2;
+      }
+      $objects[$id] = sprintf(
+        '<< /Type /Font /Subtype /TrueType /BaseFont /%s /FirstChar %d /LastChar %d /Widths [%s] /Encoding /WinAnsiEncoding /FontDescriptor %d 0 R >>',
+        $font->name,
+        TrueTypeFont::FIRST_CHAR,
+        TrueTypeFont::LAST_CHAR,
+        implode(' ', $font->widths),
+        $descriptors[$key],
+      );
     }
     $resources = '<< /Font << /F1 3 0 R /F2 4 0 R >>' . ($image_references === '' ? '' : ' /XObject <<' . $image_references . ' >>') . ' >>';
     $kids = [];
@@ -251,6 +293,46 @@ final class PdfWriter {
     }
     $pdf .= sprintf("trailer\n<< /Size %d /Root 1 0 R /Info %d 0 R >>\nstartxref\n%d\n%%%%EOF\n", $info + 1, $info, $xref);
     return $pdf;
+  }
+
+  /**
+   * Returns the descriptor of an embedded font.
+   *
+   * @param \Drupal\webform_handoff\Pdf\TrueTypeFont $font
+   *   The font.
+   * @param int $file
+   *   The object number of the font file.
+   */
+  private static function fontDescriptor(TrueTypeFont $font, int $file): string {
+    // Flags: non-symbolic, plus fixed pitch and italic when they apply.
+    $flags = 32 | ($font->fixedPitch ? 1 : 0) | ($font->italicAngle !== 0.0 ? 64 : 0);
+    return sprintf(
+      '<< /Type /FontDescriptor /FontName /%s /Flags %d /FontBBox [%s] /ItalicAngle %s /Ascent %d /Descent %d /CapHeight %d /StemV 80 /FontFile2 %d 0 R >>',
+      $font->name,
+      $flags,
+      implode(' ', $font->boundingBox),
+      self::number($font->italicAngle),
+      $font->ascent,
+      $font->descent,
+      $font->capHeight,
+      $file,
+    );
+  }
+
+  /**
+   * Returns the stream of an embedded font file, compressed when possible.
+   */
+  private static function fontFile(TrueTypeFont $font): string {
+    $data = $font->data;
+    $filter = '';
+    if (function_exists('gzcompress')) {
+      $compressed = gzcompress($data);
+      if (is_string($compressed)) {
+        $data = $compressed;
+        $filter = ' /Filter /FlateDecode';
+      }
+    }
+    return sprintf("<< /Length %d /Length1 %d%s >>\nstream\n%s\nendstream", strlen($data), strlen($font->data), $filter, $data);
   }
 
   /**
