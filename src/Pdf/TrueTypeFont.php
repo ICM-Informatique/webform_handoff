@@ -153,8 +153,7 @@ final class TrueTypeFont {
     $lookup = self::characterMap($content, $tables['cmap'][0]);
     $widths = [];
     for ($code = self::FIRST_CHAR; $code <= self::LAST_CHAR; $code++) {
-      $character = mb_ord(mb_convert_encoding(chr($code), 'UTF-8', 'Windows-1252'), 'UTF-8');
-      $glyph = is_int($character) ? $lookup($character) : 0;
+      $glyph = $lookup(mb_ord(mb_convert_encoding(chr($code), 'UTF-8', 'Windows-1252'), 'UTF-8'));
       $advance = self::u16($content, $hmtx + 4 * min($glyph, $metrics - 1));
       $widths[] = (int) round($advance * $scale);
     }
