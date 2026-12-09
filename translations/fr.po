@@ -253,7 +253,7 @@ msgstr "Non configuré"
 
 #: src/Entity/Handoff.php
 msgid "Not applicable"
-msgstr "Sans objet"
+msgstr "Non applicable"
 
 #: src/Entity/Handoff.php
 msgid "Pending"
@@ -291,7 +291,7 @@ msgstr "Courriel d'accusé de réception : @handler"
 
 #: src/Plugin/WebformHandler/HandoffWebformHandler.php
 msgid "none"
-msgstr "aucun"
+msgstr "aucun(e)"
 
 #: src/Plugin/WebformHandler/HandoffWebformHandler.php
 msgid "Warning: this handler requires an inline confirmation."
@@ -319,7 +319,7 @@ msgstr "Facultatif. Envoyé seulement si le courriel au destinataire a été env
 
 #: src/Plugin/WebformHandler/HandoffWebformHandler.php
 msgid "- None -"
-msgstr "- Aucun -"
+msgstr "- Aucun(e) -"
 
 #: src/Plugin/WebformHandler/HandoffWebformHandler.php
 msgid "Failure display"
@@ -527,7 +527,7 @@ msgstr "Distance entre le bas de la page et la fin du contenu. 0 arrête le cont
 
 #: src/Form/SettingsForm.php
 msgid "Header"
-msgstr "En-tête"
+msgstr "Entête"
 
 #: src/Form/SettingsForm.php
 msgid "Footer"
